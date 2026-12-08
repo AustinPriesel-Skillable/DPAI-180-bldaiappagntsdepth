@@ -641,7 +641,8 @@ In this task, you add a GitHub Actions workflow and the Kubernetes manifests to 
     EOF
     ```
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2001-Updated%20guide/media/image58.png)
+
+![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2001-Updated%20guide/media/image58.png)
 
 1. Run the following command to verify that all four files exist. The output must list **configmap.yaml**, **deployment.yaml**, **service.yaml** and **aks-deploy.yaml**. If a file is missing, repeat the step that creates it.
 
