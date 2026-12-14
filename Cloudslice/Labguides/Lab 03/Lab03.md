@@ -1,702 +1,893 @@
-# Lab 3: Create advanced Postgres-powered agentic apps with Azure HorizonDB
-
-## Scenario
-
-**HorizonShip** is a global logistics company that moves cargo for retailers, hospitals, manufacturers and relief organizations. It tracks shipments across ocean, air and land routes. The operations team handles hundreds of shipment questions every day, such as *"Where are the medical supplies for the clinics?"*, *"Which shipments are delayed?"* and *"Which ship is carrying cold-chain vaccines?"*
-
-Today the answers come from several separate systems. Shipment records sit in a relational database, locations in a separate mapping tool, and search depends on exact keywords and filters. A coordinator who asks for "hospital equipment" won't find a shipment described as "medical imaging devices for a new clinic." Answering one question can mean running several queries and checking a map by hand, which slows the response to delays and exceptions.
-
-HorizonShip wants one intelligent operations platform where coordinators can ask questions in plain language and get accurate answers based on live shipment data. The engineering team chose **Azure HorizonDB**, a PostgreSQL-compatible, cloud-native database, as the single data platform. Shipment data, locations and AI embeddings all live in one database:
-- **PostGIS** stores and queries each shipment's current location and
-  route.
-
-- **azure_ai** calls Azure OpenAI from inside the database to generate
-  an embedding for each shipment description.
-
-- **pgvector** and **DiskANN** store those embeddings and run fast
-  similarity searches, so a query can find shipments by meaning, not just keywords.
-
-- A **Shipment assistant** agent built with the **Microsoft Agent
-  Framework** uses the **gpt-5.4** model. It calls a shipment-search tool against HorizonDB and answers questions from the matching shipment data.
-
-
-As a HorizonShip cloud engineer, you will set up the Azure resources, enable the required database extensions, load the fleet data and embeddings, and run the HorizonShip Global Operations app. When you finish, operations coordinators can filter the fleet on a live map and ask the assistant questions such as *"Which shipments are going to Europe?"* and get ranked, explained answers in seconds.
+# Lab 03- Create advanced Postgres-powered agentic apps with Azure HorizonDB
 
 ## Introduction
 
-In this lab, you build and run **HorizonShip**, a global shipment-tracking application powered by **Azure HorizonDB (Preview)**, a PostgreSQL-compatible, cloud-native database service. The app combines relational data, geospatial queries (**PostGIS**), vector embeddings (**pgvector** + **DiskANN**), and in-database AI (**azure_ai**) with an AI agent built on the **Microsoft Agent Framework** and **Azure OpenAI**. You will provision the database and AI resources in the Azure portal, configure the extensions the app needs, seed the database with shipment data and embeddings, and then chat with a shipment assistant that answers questions using semantic (vector) search.
+An AI agent is only as good as the data it can find. Many teams build agents on a stack of separate services: a relational database for records, a vector store for embeddings, a search engine for keywords, a graph database for relationships and a worker that keeps embeddings up to date. Each extra service adds cost, latency and another copy of the data that can drift.
 
-### Architecture
+**Azure HorizonDB** is a fully managed, PostgreSQL-compatible database service. Its extensions let one database do all of these jobs:
 
-| **Component** | **Role in the lab** |
-|----|----|
-| GitHub fork of horizondb-ship-agents | Source code for the backend (Python / FastAPI) and frontend (Vite / React) |
-| Azure HorizonDB cluster horizondb*{number}* | PostgreSQL 17 database that stores shipments, locations, and embeddings |
-| Parameter group aiextension | Allows the azure_ai, vector, pg_diskann, postgis, and uuid-ossp extensions on the cluster |
-| Azure OpenAI horizonshipai*{number}* | Hosts the gpt-5.4 chat model and the text-embedding-3-small embedding model |
-| Backend API (http://127.0.0.1:8000) | FastAPI service that exposes shipment, semantic search, and agent chat APIs |
-| Frontend (http://localhost:5173) | HorizonShip web UI with a fleet map and the Shipment assistant |
+- **AI pipelines** (azure_ai) chunk and embed text inside the database, using models from **Microsoft Foundry**.
 
-### Objectives
+- **DiskANN** (pg_diskann) runs fast vector search and applies filters while it searches.
 
-- Create an Azure HorizonDB cluster and configure networking and
-  authentication.
+- **BM25** (pg_textsearch) ranks keyword searches.
 
-- Create an Azure OpenAI resource and deploy a chat model and an
-  embedding model.
+- **Apache AGE** (age) stores and traverses a property graph with Cypher queries.
 
-- Allow PostgreSQL extensions (azure_ai, vector, pg_diskann, postgis,
-  uuid-ossp) using a HorizonDB parameter group.
+- **AI functions** such as azure_ai.extract and azure_ai.generate call a model directly from SQL.
 
-- Seed a HorizonDB database with shipment data, vector embeddings, and
-  a DiskANN index.
+In this lab, you build a complete agentic application on one HorizonDB database. You deploy the Azure resources, load a case-law dataset, build an AI pipeline, a citation graph and two search indexes, and then build an agent with **Microsoft Agent Framework** that combines five tools. Finally, you add long-term memory with **Mem0**, run the agent in a web app and prove that the app keeps working when HorizonDB fails over to its standby node.
 
-- Run a FastAPI backend and a Vite/React frontend locally and explore
-  an agentic shipment assistant.
+## Scenario
 
-- Clean up the Azure resources created in the lab.
+**Contoso Legal** is a law firm in Seattle, Washington. Its property practice handles many flooding and drainage disputes: a city regrades a road, and a homeowner’s yard floods every time it rains.
 
+For every new case, an associate spends hours on research: keyword searches for legal doctrines such as “surface water” and “common enemy”, searches for cases with similar facts, following citations from one opinion to the next, reading each opinion to find its holding, and looking up rainfall records. The tools are separate, and nothing remembers what the attorney said last week.
 
-### Prerequisites
+The firm’s engineering team wants to build **CaseCounsel**, an AI research assistant that does all of this in one conversation. The team has set these requirements:
 
-- **GitHub Account**: You are expected to have your own GitHub login
-  credentials. If you do not have an account, create one by visiting: +++https://github.com/signup+++
+- One managed database for the case data, embeddings, citation graph and agent memory.
 
-- **Lab VM tools**: Visual Studio Code, Git, Python 3.11+, Node.js, and
-  npm (you verify these in Exercise 2).
+- Answers grounded only in cases that the tools return.
 
+- Weather evidence for flooding questions.
 
->[!Important] The resource names in the screenshots (for example, horizondb675489, **horizondb98098**, **horizonshipai3675**, or **horizonshipai7689**) are examples. Always use the names, endpoints, and keys from **your own** lab environment.
+- Memory of each attorney’s client details across conversations.
 
-## Exercise 1: Provision the Azure resources
+- High availability: research must continue through a database failover.
 
-In this exercise, you create the Azure HorizonDB cluster that stores the shipment data, and an Azure OpenAI resource with the chat and embedding models used by the app.
+You are the AI engineer on this team. You use a dataset of 377 Washington Supreme Court and Court of Appeals opinions to build and test CaseCounsel.
 
-### Task 1: Create an Azure HorizonDB cluster
+## Objectives
 
-1. Open your browser, navigate to the address bar, and type or paste the following URL: +++https://portal.azure.com/+++ then press the **Enter** button. Sign in with the following credentials.
+By the end of this lab, you’ll be able to:
 
-    | **Username** | +++@lab.CloudPortalCredential(User1).Username+++ |
-    |----|----|
-    | **Password** | +++@lab.CloudPortalCredential(User1).AccessToken+++ |
+- Deploy an Azure HorizonDB cluster with high availability and a Microsoft Foundry resource with chat and embedding models.
 
-1. In the Azure portal search bar, enter +++Azure HorizonDB+++, and then select **Azure HorizonDB (Preview)** from the search results.
+- Connect to HorizonDB with the PostgreSQL extension for Visual Studio Code and enable the AI extensions.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2003/media/image1.png)
+- Register Foundry models in the azure_ai model registry and call them from SQL.
 
-1. Click on **+ Create**.
+- Build a HorizonDB AI pipeline that chunks and embeds every document.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2003/media/image2.png)
+- Build a citation graph with Apache AGE, a BM25 index and a DiskANN vector index.
 
-1. On the **Basics** tab, enter the following information, and then click on **Next**.
+- Build an agent with Microsoft Agent Framework that uses keyword, semantic, graph, extraction and weather tools.
 
-    | **Resource group** | **@lab.CloudResourceGroup(ResourceGroup1).Name** |
-    |----|----|
-    | **Cluster name** | +++horizondb@lab.LabSeries.Id+++ |
-    | **Region** | **(US) Central US** |
-    | **PostgreSQL version** | **17** |
-    | **Compute** | Keep the default settings (2 vCores, 16 GiB RAM, auto-scaling storage) |
+- Add long-term memory with Mem0 and run the agent in a web app.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2003/media/image3.png)
+- Test the application’s resilience with a HorizonDB failover.
 
-    >[!Note] The cluster name must be globally unique. If the name is already taken, add a few more digits to it.
+## Architecture
 
-1. Under **Authentication**, keep **PostgreSQL authentication** *only* selected, and enter the following details. Then click on **Next**.
+![](./media/image1.png)
 
-    | **Administrator login** | +++adminday2+++ |
-    |----|----|
-    | **Password** | +++password321!+++ |
-    | **Confirm password** | +++password321!+++ |
+| Component | Role in the lab |
+|---|---|
+| **Azure HorizonDB** cluster | PostgreSQL 17 with a primary and a standby node. Holds the cases, embeddings, indexes, citation graph and agent memory. |
+| Parameter group | Allows the lab extensions and preloads age, pg_textsearch and pg_durable. |
+| Firewall rule | Lets only your lab VM reach the database on port 5432. |
+| **Microsoft Foundry** | **gpt-5.4** for agent reasoning, Mem0 and in-database extraction; **text-embedding-3-small** for 1,536-dimension vectors. |
+| Visual Studio Code | PostgreSQL extension (connection, dashboard, queries, pipeline monitor, graph view) and the terminal for the Python scripts. |
+| **Microsoft Agent Framework** | Runs the CaseCounsel agent and its five tools. |
+| Mem0 | Extracts facts from each conversation turn and stores them in HorizonDB. |
+| Gradio | The CaseCounsel web app at http://localhost:7860. |
+| Open-Meteo archive API | Public historical weather data for tool 5. |
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2003/media/image4.png)
+**The five CaseCounsel tools**
 
-    >[!Important] Note down the administrator login and password. You will add them to the backend **.env** file in Exercise 2.
+| # | Tool | Feature | What it gives the agent |
+|---|---|---|---|
+| 1 | keyword_case_search | BM25 index (pg_textsearch) | Cases that use the exact doctrine words |
+| 2 | semantic_case_search | AI pipeline chunks + DiskANN | Cases with similar facts, filtered by court and year |
+| 3 | precedent_graph_search | Apache AGE citation graph | Related precedents up to two citations away |
+| 4 | case_analyst_extract | azure_ai.extract | Holding, issues, statutes and disposition as JSON |
+| 5 | get_weather_evidence | Open-Meteo archive API | Rainfall for the location and dates in the question |
 
-1. On the **Networking** tab, select **Allow public access from any Azure service within Azure to this cluster**, and then click on **Review + create**.
+## Prerequisites
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2003/media/image5.png)
+- A cloud slice subscription with the existing, empty resource group **ResourceGroup1**. The credentials (username and password or Temporary Access Pass) are on the lab’s **Resources** tab.
 
-1. Click on **Create**.
+- Quota for **gpt-5.4** (Global Standard, 250K tokens per minute) and **text-embedding-3-small** (Global Standard, 1M tokens per minute) in the region of ResourceGroup1.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2003/media/image6.png)
+- A lab VM with Windows 11, **Visual Studio Code**, **Python 3.11 or later**, **Git**, **PowerShell 7** and **Azure CLI 2.86 or later**.
 
-1. Deployment typically takes **5-10** minutes. When complete, click on **Go to resource**.
+- Outbound access to port 5432 for *.horizondb.azure.com, and HTTPS to Azure, pypi.org and archive-api.open-meteo.com.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2003/media/image7.png)
+**Lab files** in **C:\Labfiles1\contoso-legal-horizondb-agent**:
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2003/media/image8.png)
+| Folder | Content |
+|---|---|
+| infra | deploy-horizondb-lab.bicep, deploy-lab.ps1, write-env.ps1 |
+| data | cases.csv (377 Washington court opinions with their citations) |
+| src | Python scripts 01–08, research_tools.py, counsel_agent.py, memory_store.py, app.py, requirements.txt |
+| sql | explore-horizondb.sql (queries for the PostgreSQL extension) |
 
-1. In the **Cloud-Native** resource group, select your Azure HorizonDB cluster.
+**Note:** The lab files are adapted from the Microsoft Ignite 2026 lab [microsoft/ignite26-LAB692](https://github.com/microsoft/ignite26-LAB692) (MIT license), which is also the source of the dataset.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2003/media/image9.png)
+## Exercise 1: Deploy Azure HorizonDB and Microsoft Foundry
 
-1. The **Overview** page shows the host name as **Primary endpoint**. The value is truncated; click into the field or use the copy icon to get the full value, for example **horizondb675489.a3c5a14ee660.centralus.horizondb.azure.com**.
+**Duration:** 30 minutes
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2003/media/image10.png)
+In this exercise, you sign in to Azure and deploy the HorizonDB cluster and the Foundry models into **ResourceGroup1** with a script, and then review the resources in the Azure portal.
 
-1. Copy and save the **Cluster name** and **Primary endpoint** values, as you will need them in later tasks.
+### Task 1: Sign in to Azure
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2003/media/image11.png)
+1. On the lab VM, open Microsoft Edge, go to **https://portal.azure.com** and sign in with the credentials from the lab’s **Resources** tab.
 
+    ![](./media/image2.png)
 
-### Task 2: Create an Azure OpenAI service and deploy the models
+2. Open **Visual Studio Code**.
 
-1. From the Azure portal Home page, search for and select **Microsoft Foundry**.
+    ![](./media/image3.png)
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2003/media/image12.png)
+3. Select **File** \> **Open Folder**.
 
-1. In the **Microsoft Foundry** portal, select **Azure OpenAI** from the left navigation pane, click on **Create**, and then choose **Azure OpenAI** from the menu.
+    ![](./media/image4.png)
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2003/media/image13.png)
+4. Browse to **C:\Labfiles1**, select the **contoso-legal-horizondb-agent** folder and select **Select folder**. If prompted, select **Yes, I trust the authors**.
 
-1. Enter the following details and click on **Next**.
+    ![](./media/image5.png)
 
-    | **Subscription** | **@lab.CloudSubscription.Name** |
-    |----|----|
-    | **Resource group** | **@lab.CloudResourceGroup(ResourceGroup1).Name** |
-    | **Region** | **@lab.CloudResourceGroup(ResourceGroup1).Location** |
-    | **Name** | +++horizonshipai@lab.LabInstance.Id+++ |
-    | **Pricing tier** | **Standard S0** |
+5. Select **…** \> **Terminal** \> **New Terminal**. Make sure the terminal is **PowerShell** (pwsh).
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2003/media/image14.png)
+    ![](./media/image6.png)
 
-1. Click on **Next** on the next two screens, and then click on **Create** on the **Review + submit** screen.
-
-    ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2003/media/image15.png)
-
-    ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2003/media/image16.png)
-
-    ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2003/media/image17.png)
-
-1. Click on **Go to resource** once the service is created.
-
-    ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2003/media/image18.png)
-
-1. Under **Resource Management**, select **Keys and Endpoint**, click on **Show Keys**, and then copy and save **KEY 1**, **Location/Region**, and **Endpoint**. These values are required in later tasks.
-
-    ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2003/media/image19.png)
-
-    >[!Important] Treat **KEY 1** like a password. Do not share it or commit it to GitHub.
-
-1. From the **Overview** page of the Azure OpenAI resource, click on **Go to Azure AI Foundry portal** to deploy the models.
-
-    ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2003/media/image20.png)
-
-    ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2003/media/image21.png)
-
-1. In Microsoft Foundry, locate your **horizonshipai@lab.LabInstance.Id** Azure OpenAI resource, and then click on **Open in Foundry Classic**.
-
-    ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2003/media/image22.png)
-
-1. In **Model catalog**, enter +++gpt-5.4+++ in the search box, and then select the **gpt-5.4** model from the search results.
-
-    ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2003/media/image23.png)
-
-1. Click on **Use this model**.
-
-    ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2003/media/image24.png)
-
-1. Keep the deployment name as +++gpt-5.4+++ and click on **Deploy**.
-
-    ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2003/media/image25.png)
-
-    ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2003/media/image26.png)
-
-1. In **Model catalog**, enter +++text-embedding-3-small+++ in the search box, and then select the **text-embedding-3-small** model from the search results.
-
-    ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2003/media/image27.png)
-
-1. Click on **Use this model**.
-
-    ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2003/media/image28.png)
-
-1. Keep the deployment name as +++text-embedding-3-small+++ and click on **Deploy**.
-
-    ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2003/media/image29.png)
-
-    ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2003/media/image30.png)
-
-    >[!Note] The deployment names must match the values of +++AZURE_OPENAI_DEPLOYMENT+++ (gpt-5.4) and **AZURE_EMBED_DEPLOYMENT** (text-embedding-3-small) in the backend **.env** file. If you change a deployment name, update the .env file to match.
-
-
-## Exercise 2: Set up the development environment
-
-In this exercise, you fork and clone the HorizonShip repository, install the backend dependencies, and configure the backend environment variables.
-
-### Task 1: Fork the GitHub repository
-
-1. Open your browser, navigate to the address bar, and type or paste the following URL: +++https://github.com/technofocus-pte/horizondb-ship-agents+++
-
-    ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2003/media/image31.png)
-
-1. Click on **Fork**, give a unique name to the repository, and then click on the **Create fork** button.
-
-    ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2003/media/image32.png)
-
-    ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2003/media/image33.png)
-
-1. In your forked repository, click on **Code**, verify that the **HTTPS** tab is selected, and then select the **Copy URL** icon to copy the repository URL for use in the next task.
-
-    ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2003/media/image34.png)
-
-
-### Task 2: Clone the lab repository
-
-1. In the Windows search box, type +++Visual Studio Code+++, and then select **Visual Studio Code**.
-
-1. In Visual Studio Code, select the **More Actions (...)** menu, select **Terminal**, and then choose **New Terminal**.
-
-    ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2003/media/image35.png)
-
-1. Run the following commands to verify that Python, Node.js, and npm are installed.
-
-    `py --version`
-
-    >
-
-    - `node --version`
-    - `npm --version`
-
-    ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2003/media/image36.png)
-
-
-1. Navigate to the **C:\LabFiles** directory.
-
-    `cd C:\LabFiles`
-
-1. Create a new folder named +++day2lab+++.
-
-    `mkdir day2lab`
-
-    ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2003/media/image37.png)
-
-1. Navigate to the **day2lab** folder, and then clone **your forked** repository. Replace ***{your-repo-URL}*** with the URL you copied in the previous task.
-
-    - `cd day2lab`
-    - `git clone *{your-repo-URL}*`
-
-    ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2003/media/image38.png)
-
-    >[!Note] The screenshot shows an example fork URL. Use the URL of your own fork.
-
-
-1. In Visual Studio Code, select **File \> Open Folder**, browse to the **C:\LabFiles\day2lab\horizondb-ship-agents** folder, and then click on **Select Folder**.
-
-    ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2003/media/image39.png)
-
-    ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2003/media/image40.png)
-
-    ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2003/media/image41.png)
-
-    >[!Note] If prompted with **Do you trust the authors of the files in this folder?**, select **Yes, I trust the authors**.
-
-
-### Task 3: Install the backend dependencies
-
-1. In Visual Studio Code, select the **More Actions (...)** menu, select **Terminal**, and then choose **New Terminal**.
-
-    ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2003/media/image42.png)
-
-1. Navigate to the backend folder.
-
-    `Set-Location backend`
-
-1. Create a Python virtual environment.
-
-    `py -m venv .venv`
-
-1. Install the project dependencies in editable mode with development tools.
-
-    `.\.venv\Scripts\python -m pip install -e ".[dev]"`
-
-    ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2003/media/image43.png)
-
-    >[!Note] The installation takes a few minutes. You can ignore the **A new release of pip is available** notice.
-
-
-### Task 4: Configure the backend environment variables
-
-1. After the installation completes, create the **.env** file from the provided template.
-
-    `Copy-Item .env.example .env`
-
-    ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2003/media/image44.png)
-
-1. In the **Explorer** pane, expand **backend** and open the **.env** file. Update the values with the details you saved in Exercise 1, and then save the file (**Ctrl+S**).
-
-    | **Variable** | **Value** |
-    |----|----|
-    | AZURE_PG_HOST | Primary endpoint of your HorizonDB cluster |
-    | AZURE_PG_NAME | +++postgres+++ |
-    | AZURE_PG_USER | +++adminday2+++ |
-    | AZURE_PG_PASSWORD | +++password321!+++ |
-    | AZURE_PG_PORT | +++5432+++ |
-    | AZURE_PG_SSLMODE | +++require+++ |
-    | AZURE_OPENAI_ENDPOINT | Endpoint of your Azure OpenAI resource |
-    | AZURE_OPENAI_KEY | KEY 1 of your Azure OpenAI resource |
-    | AZURE_OPENAI_DEPLOYMENT | +++gpt-5.4+++ |
-    | AZURE_EMBED_DEPLOYMENT | +++text-embedding-3-small+++ |
-    | AZURE_API_VERSION | +++2025-03-01-preview+++ |
-    | EMBEDDING_MODEL_ALIAS | +++horizonship-embedding+++ |
-
-    ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2003/media/image45.png)
-
-    >[!Important] AZURE_PG_NAME** is the **database name**, not the cluster name. Set it to +++postgres+++ (the default database). Using the cluster name (for example, horizondb675489) causes a *database does not exist* error.
-
-1. Switch to the Azure portal, open your HorizonDB cluster, and under **Settings** select **Networking**. Verify that **Allow public access from any Azure service within Azure to this cluster** is selected, and then click on **Save** if you made any changes.
-
-3.  Switch to the Azure portal, open your HorizonDB cluster, and under
-    **Settings** select **Networking**. Select **Add current clint IP address(223.185.130.94)** is
-    selected, and then click on **Save** if you made any changes.
-
-![](./media/lab3a1.png)
-
-1. Back in Visual Studio Code, verify that **AZURE_PG_NAME** is set to **postgres**, and then run the database setup script.
-
-    `.\.venv\Scripts\python -m app.setup_database`
-
-> +++.\.venv\Scripts\python -m app.setup_database 2>&1 | Select-Object -Last 15+++
-
-![](./media/lab3a2.png)
-
-    ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2003/media/image48.png)
-
-
-## Exercise 3: Allow extensions and seed the database
-
-The HorizonShip schema needs five PostgreSQL extensions:
-- **azure_ai** - calls Azure OpenAI from inside the database to generate
-  embeddings
-
-- **vector** - stores embeddings (pgvector)
-- **pg_diskann** - builds a DiskANN index for fast approximate vector
-  search
-
-- **postgis** - stores and queries shipment locations
-- **uuid-ossp** - generates UUIDs
-
-
-On HorizonDB, parameters are managed through **parameter groups**. You create a new parameter group that allows these extensions and then connect it to your cluster.
-
-### Task 1: Create a parameter group
-
-1. In the Azure portal, go to your HorizonDB cluster, expand **Settings**, and then select **Parameters**.
-
-    ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2003/media/image49.png)
-
-1. Next to **Parameter group**, select **(create)**.
-
-    ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2003/media/image50.png)
-
-1. On the **Create a parameter group** page, enter the following details and click on **Next**.
-
-    | **Subscription** | Keep the default subscription |
-    |----|----|
-    | **Resource group** | **Cloud-Native** |
-    | **Parameter group name** | +++aiextension+++ |
-    | **Region** | **(US) Central US** |
-    | **Parameter group** | **PostgreSQL 17** |
-
-    ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2003/media/image51.png)
-
-1. In the filter box, type +++azure.extensions+++. In the **Value** column of the **azure.extensions** row, open the drop-down list and select **azure_ai**.
-
-    ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2003/media/image52.png)
-
-1. Scroll down and select **pg_diskann**.
-
-    ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2003/media/image53.png)
-
-1. Continue scrolling and select **postgis**, **uuid-ossp**, and **vector**.
-
-    ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2003/media/image54.png)
-
-1. Verify that the **Value** shows **azure_ai, vector, pg_diskann, postgis, uuid-ossp**, and then click on **Create**.
-
-    ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2003/media/image55.png)
-
-    >[!Note] Select all five extensions. If any extension is missing, the database setup script fails when it tries to create that extension.
-
-1. Wait for the deployment to complete, and then click on **Go to resource**.
-
-    ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2003/media/image56.png)
-
-    ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2003/media/image57.png)
-
-
-### Task 2: Connect the parameter group to the cluster
-
-1. Open the **Cloud-Native** resource group. You now see the **aiextension** parameter group, your HorizonDB cluster, and your Azure OpenAI resource.
-
-    ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2003/media/image58.png)
-
-1. Select your HorizonDB cluster.
-
-    ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2003/media/image59.png)
-
-1. Under **Settings**, select **Parameters**, and then next to **Parameter group: Default**, select **(change)**.
-
-    ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2003/media/image60.png)
-
-1. In the **Select parameter group** pane, select **aiextension**, and then click on **Save**.
-
-    ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2003/media/image61.png)
-
-1. Wait for the notification **Successfully connected parameter group aiextension to *{your cluster}***.
-
-    ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2003/media/image62.png)
-
-    >[!Important] azure.extensions** is a **Static** parameter. If the extensions are still not allowed after connecting the parameter group, go to the cluster **Overview** page, click on **Restart**, and wait until the status returns to **Succeeded** before continuing.
-
-
-### Task 3: Verify the database connection
-
-1. Switch back to Visual Studio Code. In the terminal (in the **backend** folder), paste the following PowerShell block and press **Enter**. It creates a small script named +++check_models.py+++ that connects to the database and lists the installed extensions.
+6. In the terminal, run the following command to sign in to the Azure CLI:
 
     ```powershell
-    @'
-    import psycopg
-    from app.config import Settings
-
-    settings = Settings()
-    print("Connecting to database:", settings.azure_pg_name, "as", settings.azure_pg_user)
-
-    with psycopg.connect(settings.database_conninfo) as conn:
-        with conn.cursor() as cur:
-            cur.execute("SELECT current_database();")
-            print("current_database():", cur.fetchone())
-
-            cur.execute("SELECT extname, extversion FROM pg_extension ORDER BY extname;")
-            print("Installed extensions:")
-            for row in cur.fetchall():
-                print(" ", row)
-
-            cur.execute("SELECT nspname FROM pg_namespace WHERE nspname ILIKE '%%model%%' OR nspname ILIKE '%%azure%%';")
-            print("Matching schemas:")
-            for row in cur.fetchall():
-                print(" ", row)
-    '@ | Out-File -Encoding utf8 check_models.py
+    az login
     ```
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2003/media/image63.png)
+7. In the **Let’s get you signed in** window, select **Work or school account** and then select **Continue**.
 
-    >[!Note] Python is indentation-sensitive. Paste the block exactly as shown, including the leading spaces. The closing **'@** must be at the start of the line.
+    ![](./media/image7.png)
 
-1. Run the script.
+8. Enter the **Username** from the Resources tab and select **Next**.
 
-    `.\.venv\Scripts\python check_models.py`
+    ![](./media/image8.png)
 
-1. Verify that the output shows **Connecting to database: postgres as adminday2** and **current_database(): ('postgres',)**. This confirms that the backend can reach your HorizonDB cluster.
+9. Enter the **Temporary Access Pass** (or the **Password**) and select **Sign in**. If you’re asked to choose a subscription in the terminal, select the cloud slice subscription.
 
-1. Check whether any Azure OpenAI variables are already set in the current terminal session.
+    ![](./media/image9.png)
 
-    `Get-ChildItem Env: | Where-Object Name -like "AZURE*"`
+10. Confirm the subscription and the resource group:
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2003/media/image64.png)
+    ```powershell
+    az account show --query "{name:name, id:id}" -o table
+    az group show --name ResourceGroup1 --query "{name:name, location:location}" -o table
+    ```
 
-[!IMPORTANT] : If the command lists **AZURE_OPENAI_API_KEY** or
-    **AZURE_OPENAI_ENDPOINT** (left over from another lab), remove them
-    so that the values in your **.env** file are used.
+11. Note the **Location** of ResourceGroup1 (for example **centralus**). The lab resources are deployed in that region.
 
-    - `Remove-Item Env:AZURE_OPENAI_ENDPOINT -ErrorAction SilentlyContinue`
-    - `Remove-Item Env:AZURE_OPENAI_API_KEY -ErrorAction SilentlyContinue`
+    ![](./media/image10.png)
 
-5.  Run the following command again and confirm that nothing is
-    returned.
+### Task 2: Review the deployment template
 
-1. Run the following command again and confirm that nothing is returned.
+1. In the Explorer, open **infra/deploy-horizondb-lab.bicep** and review the resources that it creates:
 
-    `Get-ChildItem Env: | Where-Object Name -like "AZURE*"`
+    | Resource | Settings |
+    |---|---|
+    | Parameter group | Allows azure_ai, vector, age, pg_diskann, pg_durable and pg_textsearch; preloads age, pg_durable and pg_textsearch |
+    | HorizonDB cluster | PostgreSQL 17, public access, admin login **labadmin** |
+    | Pool **defaultpool** | 2 nodes × 2 vCores, high availability **Any zone** |
+    | Firewall rule **AllowMyClient** | Your lab VM’s public IP address only |
+    | Foundry resource and project | AIServices |
+    | Model deployments | **gpt-5.4** and **text-embedding-3-small**, Global Standard |
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2003/media/image65.png)
+2. Open **infra/deploy-lab.ps1**. The script checks that ResourceGroup1 exists, deploys the template into it, applies the parameter group to the pool and waits until the pool is **InSync**.
 
-    >[!Important] Environment variables set in the terminal take precedence over the .env file. If you skip this step, the app may call a different Azure OpenAI resource and fail with an authentication or *deployment not found* error.
+    **Note:** A pool can use only the default parameter group when it’s created. That’s why the script applies the lab’s parameter group after the deployment.
 
-[!IMPORTANT] Environment variables set in the terminal take
-precedence over the .env file. If you skip this step, the app may call a
-different Azure OpenAI resource and fail with an authentication or
-*deployment not found* error.
+### Task 3: Deploy the resources
 
-### Task 4: Seed the database
+1. In the terminal, run the deployment script:
 
-1. Run the database setup script again.
+    ```powershell
+    cd infra
+    ./deploy-lab.ps1 -ResourceGroup ResourceGroup1
+    ```
 
-    `.\.venv\Scripts\python -m app.setup_database`
+2. At the **Security warning**, type **R** (Run once) and press **Enter**.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2003/media/image66.png)
+    ![](./media/image11.png)
 
-1. Verify that the output shows **HorizonShip ready: 24 shipments, 24 Azure embeddings, primary DiskANN index: ready**.
+3. When prompted, enter a **HorizonDB admin password** of at least 12 characters with upper case, lower case, a number and a symbol.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2003/media/image67.png)
+    ![](./media/image12.png)
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2003/media/image68.png)
+    **Important:** Write down the HorizonDB admin password. You need it in Task 4, in Exercise 2 and whenever VS Code asks you to reconnect.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2003/media/image69.png)
+4. Wait for the deployment to run. The **BCP081** warnings are expected and don’t block the deployment.
 
-    >[!Note] The script creates the extensions and tables, loads 24 sample shipments, generates an embedding for each shipment by calling the **text-embedding-3-small** deployment through the **azure_ai** extension, and builds a **DiskANN** index on the embeddings.
+    ![](./media/image13.png)
 
+5. While the script runs, follow the deployment in the Azure portal. Select **Resource groups**.
 
-## Exercise 4: Run and explore the HorizonShip app
+    ![](./media/image14.png)
 
-In this exercise, you start the backend API and the frontend, explore the fleet dashboard, and chat with the Shipment assistant.
+6. Select **ResourceGroup1**.
 
-### Task 1: Start the backend API
+    ![](./media/image15.png)
 
-1. In the same terminal (in the **backend** folder), start the backend server.
+7. Select **Settings** \> **Deployments**. The deployment shows **Deploying**.
 
-    `.\.venv\Scripts\python -m app.server`
+    ![](./media/image16.png)
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2003/media/image70.png)
+8. In the terminal, the script then applies the parameter group to the pool.
 
-1. Wait until you see **Uvicorn running on http://127.0.0.1:8000**. You can ignore the **ExperimentalWarning** messages.
+    ![](./media/image17.png)
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2003/media/image71.png)
+9. Wait until the script shows **Parameter group status: InSync** and **Done.** (15–25 minutes in total). Note the names of the **HorizonDB cluster**, **Foundry resource** and **Foundry project**.
 
-    >[!Important] Keep this terminal open. The backend must keep running while you use the frontend.
+    ![](./media/image18.png)
 
-1. Open a browser and go to +++http://127.0.0.1:8000+++. The response **{"detail":"Not Found"}** is expected because the API has no page at the root path.
+10. In the portal, select **Refresh** and confirm that the deployment status is **Succeeded**.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2003/media/image72.png)
+    ![](./media/image19.png)
 
+    **Note:** If the deployment fails, open **ResourceGroup1** \> **Settings** \> **Deployments**, select the failed deployment and share the error with your instructor.
 
-### Task 2: Start the frontend
+### Task 4: Write the connection settings
 
-1. In Visual Studio Code, select the **More Actions (...)** menu, select **Terminal**, and then choose **New Terminal** to open a second terminal.
+1. Run the script that writes the settings for the Python scripts and the VS Code PostgreSQL extension. At the security warning, type **R** and press **Enter**.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2003/media/image73.png)
+    ```powershell
+    ./write-env.ps1 -ResourceGroup ResourceGroup1
+    ```
 
-1. In the new terminal (at the repository root), run the following commands to install the frontend dependencies and start the development server.
+    ![](./media/image20.png)
 
-    - `Set-Location frontend`
-    - `npm install`
-    - `npm run dev`
+2. Enter the HorizonDB admin password that you chose in Task 3.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2003/media/image74.png)
+    ![](./media/image21.png)
 
-    >[!Note] Visual Studio Code may automatically activate the Python virtual environment in the new terminal (you see **(.venv)** in the prompt). This does not affect the frontend.
+3. Confirm that the script wrote **src/.env** and **.vscode/settings.json**, and shows the HorizonDB **read-write endpoint** and the **Foundry endpoint**.
 
+    ![](./media/image22.png)
 
-1. When **VITE ready** and **Local: http://localhost:5173/** appear, hold **Ctrl** and select the link, or open +++http://localhost:5173+++ in your browser.
+    **Important:** src/.env contains a key and a password. Never commit it to source control. In production, use Microsoft Entra ID authentication and managed identities instead of keys.
 
+### Task 5: Review the resources in the Azure portal
 
-### Task 3: Explore the fleet dashboard
+1. In the Azure portal, open **ResourceGroup1** and select **Refresh**. Confirm that it contains four resources: the **Foundry** resource, the **Foundry project**, the **Azure HorizonDB** cluster and its **parameter group**.
 
-1. The **HorizonShip - Global Operations** page opens. It shows the **Shipments** list on the left, a world map with 24 tracked shipments in the middle, and the **Shipment assistant** on the right.
+    ![](./media/image23.png)
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2003/media/image75.png)
+2. Select the **Azure HorizonDB** cluster.
 
-1. In the **Shipments** list, select **SHIP-0001 Consumer Electronics**. The map draws the route, and a card shows the cargo, origin, destination, current location, and ETA.
+    ![](./media/image24.png)
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2003/media/image76.png)
+3. Select **Settings** \> **Parameters**. Confirm that the parameter group is the lab’s group (**…-parameters**).
 
-1. Select the **All statuses** drop-down, and then select **Delivered**.
+    ![](./media/image25.png)
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2003/media/image77.png)
+4. Select **Settings** \> **High availability**. Confirm that high availability uses **Any zone** and that the pool has **2 nodes (1 read/write, 1 read)**.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2003/media/image78.png)
+    ![](./media/image26.png)
 
-1. The list is filtered to the delivered shipments (**SHIP-0003** and **SHIP-0013**) and the map zooms to their locations.
+5. Scroll down to **Allocated nodes**. Note the two nodes and their roles (**Read** and **Read/write**). You fail over between them in Exercise 7.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2003/media/image79.png)
+    ![](./media/image27.png)
 
-1. Select the status drop-down again and select **Delayed**.
+6. Select **Settings** \> **Networking** and then the **Public access** tab. Confirm the firewall rule **AllowMyClient** with your IP address. Select **Allow public access from any Azure service within Azure to this cluster** and then select **Save**.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2003/media/image80.png)
+    ![](./media/image28.png)
 
-1. The list shows the three delayed shipments (**SHIP-0005**, **SHIP-0011**, and **SHIP-0020**).
+    **Note:** The **AllowMyClient** rule is what lets your lab VM connect. Allowing Azure services is optional for this lab; it lets other Azure services, such as a container app, reach the cluster.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2003/media/image81.png)
+7. Return to **ResourceGroup1** and select the **Foundry** resource.
 
+    ![](./media/image29.png)
 
-### Task 4: Chat with the Shipment assistant
+8. Select **Go to Foundry portal**.
 
-The Shipment assistant is an AI agent built with the Microsoft Agent Framework. It uses the **gpt-5.4** model and a shipment-search tool that runs a **vector (cosine similarity) search** against the DiskANN index in HorizonDB.
+    ![](./media/image30.png)
 
-1. In the **Shipment assistant** pane, select the suggested prompt **Show medical supplies for clinics**.
+9. In the Foundry portal, select **Models** \> **Deployments**. Confirm the **gpt-5.4** and **text-embedding-3-small** deployments with status **Succeeded**.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2003/media/image82.png)
+    ![](./media/image31.png)
 
-1. Review the response. The assistant lists the best matches (for example, **SHIP-0002 Medical Supplies**, **SHIP-0014 Hospital Equipment**, and **SHIP-0021 Emergency Medical Kits**) with their status, route, current location, ETA, and why each one fits. The shipments list on the left shows a **similarity percentage** for each match.
+## Exercise 2: Connect to HorizonDB and enable the AI extensions
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2003/media/image83.png)
+**Duration:** 15 minutes
 
-1. With the **Delayed** filter selected, select the suggested prompt **Which shipments are going to Europe?**
+In this exercise, you connect to HorizonDB from Visual Studio Code, install the Python packages, enable the extensions and register the Foundry models inside the database.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2003/media/image84.png)
+### Task 1: Connect with the PostgreSQL extension
 
-1. Review the response. The assistant identifies **SHIP-0020 (Shanghai, China to Rotterdam, Netherlands)** as the delayed shipment going to Europe.
+1. In Visual Studio Code, select **Extensions** (Ctrl+Shift+X), search for **PostgreSQL** and select **Install** on the **PostgreSQL** extension published by **Microsoft**. Skip this step if it’s already installed.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2003/media/image85.png)
+    ![](./media/image32.png)
 
-1. In the **Ask about shipments** box, enter +++When did the ship reach Mumbai?+++ and select the **Send** icon.
+2. Select the **PostgreSQL** icon in the activity bar.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2003/media/image86.png)
+    ![](./media/image33.png)
 
-1. Review the response and the matching shipment cards.
+3. Under **Connections** \> **Servers**, the connection **Contoso Legal HorizonDB** is already listed. write-env.ps1 created it.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2003/media/image87.png)
+    ![](./media/image34.png)
 
-    >[!Note] Occasionally the assistant replies that the shipment search tool failed, as shown above. This is usually a transient error; resend the question. Also note that the data only contains current location and ETA, so the assistant can only answer from the returned shipment data.
+4. Select the connection. At the top of the window, enter the HorizonDB admin password and press **Enter**.
 
-1. Select the **Reset** icon at the top of the Shipment assistant to start a new conversation. Enter +++Which ship is transporting cold-chain vaccines?+++ and select the **Send** icon.
+    ![](./media/image35.png)
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2003/media/image88.png)
+5. Confirm that the connection expands and shows **Databases**, **System Databases**, **Roles** and **Tablespaces**.
 
-1. Review the response. The best match is **SHIP-0007 - Cold-Chain Vaccines** (Boston, USA to Nairobi, Kenya), with **SHIP-0017 - Pharmaceuticals** as a secondary match.
+    ![](./media/image36.png)
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2003/media/image89.png)
+    **Note:** If the connection isn’t listed or you removed it, select **Add Connection** and enter: the server name (**AZURE_PG_HOST** in src/.env, ending with **.horizondb.azure.com**), authentication **Password**, user name **labadmin**, your admin password, database **postgres** and connection name **Contoso Legal HorizonDB**. Under **Advanced**, set **SSL mode** to **require**.
 
-1. In the result cards, select **Locate** on a shipment to highlight it on the map and open its details card.
+6. Right-click **Contoso Legal HorizonDB** and select **Dashboard**. Review the wait events, disk I/O, transactions and storage.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2003/media/image90.png)
+    ![](./media/image37.png)
 
+7. In the Explorer, open **sql/explore-horizondb.sql**. Select the lines of query **Q1**.
 
-### Task 5: Troubleshooting - Restart the backend and frontend
+    ![](./media/image38.png)
 
-If the app stops responding (for example, the shipments list is empty or the assistant returns errors), check the backend terminal.
+8. Select **Run** (▷) at the top right, or press **Ctrl+Shift+E**.
 
-1. If the backend terminal shows an error such as **psycopg.OperationalError: consuming input failed: server closed the connection unexpectedly** followed by **Finished server process**, the backend has stopped.
+    ![](./media/image39.png)
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2003/media/image91.png)
+9. When asked to choose a connection profile, select **Contoso Legal HorizonDB**.
 
-1. Restart the backend in the **backend** terminal.
+    ![](./media/image40.png)
 
-    `.\.venv\Scripts\python -m app.server`
+10. Enter the HorizonDB admin password and press **Enter**.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2003/media/image92.png)
+    ![](./media/image41.png)
 
-1. If the frontend terminal has returned to the prompt, restart the frontend in the **frontend** terminal.
+11. In **PostgreSQL Query Results**, confirm the database **postgres**, the user **labadmin** and the PostgreSQL version (**PostgreSQL 17**, Azure HorizonDB).
 
-    `npm run dev`
+    ![](./media/image42.png)
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2003/media/image93.png)
+    **Tip:** To run only one query, select its lines first. If no lines are selected, the extension runs every query in the file.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2003/media/image94.png)
+### Task 2: Install the Python packages
 
-1. Open +++http://localhost:5173+++ again and refresh the page.
+1. In the terminal, create a virtual environment in the **src** folder and activate it:
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2003/media/image95.png)
+    ```powershell
+    cd ..\src
+    python -m venv .venv
+    .\.venv\Scripts\Activate.ps1
+    python -m pip install --upgrade pip
+    ```
 
-    >[!Note] A dropped connection can happen when the HorizonDB cluster restarts (for example, after connecting the parameter group) or when the connection is idle for a long time. Restarting the backend creates a new connection pool.
+    ![](./media/image43.png)
 
+2. Install the packages. This takes 3–5 minutes.
 
-## Exercise 5: Clean up the resources
+    ```powershell
+    pip install -r requirements.txt
+    ```
 
-1. In the Visual Studio Code terminals, press **Ctrl+C** to stop the frontend and backend servers.
+    ![](./media/image44.png)
 
-1. In the Azure portal, open the **Cloud-Native** resource group.
+3. Confirm that the installation ends with **Successfully installed**. The packages include **psycopg**, **agent-framework-core**, **agent-framework-openai**, **mem0ai** and **gradio**.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2003/media/image96.png)
+    ![](./media/image45.png)
 
-1. Select the checkbox next to **Name** to select all the resources (**aiextension**, your HorizonDB cluster, and your Azure OpenAI resource). Select **... (More)**, and then click on **Delete**.
+4. Press **Ctrl+Shift+P** and select **Python: Select Interpreter**.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2003/media/image97.png)
+    ![](./media/image46.png)
 
-1. In the **Delete Resources** pane, type `delete` in the confirmation box, and then click on **Delete**. (**DO NOT DELETE** the resource group.)
+5. Select the **.venv** interpreter in the lab folder.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2003/media/image98.png)
+    ![](./media/image47.png)
 
+    **Note:** Keep the **(.venv)** prefix in the terminal for the rest of the lab. If you open a new terminal, go to the **src** folder and run `.\.venv\Scripts\Activate.ps1` again.
+
+### Task 3: Review the shared settings
+
+1. Open **src/lab_config.py**. Every script imports this file. It reads **src/.env** and defines:
+
+    - **DB_CONFIG**: the connection settings, with **sslmode=require** because HorizonDB accepts encrypted connections only.
+
+    - The names shared by all scripts: **public.cases**, **public.case_opinion_chunks**, **case_graph** and the model aliases **lab-chat** and **lab-embedding**.
+
+    ![](./media/image48.png)
+
+### Task 4: Enable the extensions and register the models
+
+1. Open **src/01_prepare_database.py**. The script:
+
+    - Checks the parameter group settings.
+
+    - Creates the extensions **azure_ai**, **vector**, **age**, **pg_diskann**, **pg_textsearch** and **pg_durable**.
+
+    - Registers the Foundry deployments in the **azure_ai model registry** with the aliases **lab-chat** and **lab-embedding**, which SQL functions use.
+
+    ![](./media/image49.png)
+
+2. Run the script:
+
+    ```powershell
+    python 01_prepare_database.py
+    ```
+
+    ![](./media/image50.png)
+
+3. Confirm the output:
+
+    - **[OK]** for every extension.
+
+    - **Registered lab-chat -\> gpt-5.4** and **Registered lab-embedding -\> text-embedding-3-small**.
+
+    - A one-sentence answer from **azure_ai.generate** and **1536 dimensions** from **azure_openai.create_embeddings**.
+
+    ![](./media/image51.png)
+
+4. In **explore-horizondb.sql**, select the lines of **Q2** and select **Run**.
+
+    ![](./media/image52.png)
+
+5. Confirm that the six extensions are installed: **age**, **azure_ai**, **pg_diskann**, **pg_durable**, **pg_textsearch** and **vector**.
+
+    ![](./media/image53.png)
+
+    **Tip:** You can also run **Q3** to call the chat model from SQL. Calling models from SQL is what makes AI pipelines possible: the data never leaves the database to be embedded.
+
+## Exercise 3: Load the case law and build an AI pipeline
+
+**Duration:** 20 minutes
+
+In this exercise, you load the 377 court opinions into HorizonDB and build an AI pipeline that splits each opinion into chunks and embeds them inside the database.
+
+### Task 1: Load the cases
+
+1. Open **data/cases.csv**. Each row is one JSON document: the case name, court, decision date, full opinion text and a **cites_to** list of the cases it cites.
+
+    ![](./media/image54.png)
+
+2. Open **src/02_load_cases.py**. The script loads the CSV into a staging table with **COPY**, and then fills the typed table **public.cases** with SQL.
+
+    ![](./media/image55.png)
+
+    **Note:** If VS Code offers to install the **Rainbow CSV** extension, you can ignore it.
+
+3. Run the script:
+
+    ```powershell
+    python 02_load_cases.py
+    ```
+
+4. Confirm **Rows in public.cases: 377**: **246** Washington Supreme Court cases and **131** Washington Court of Appeals cases.
+
+    ![](./media/image56.png)
+
+### Task 2: Build and run the AI pipeline
+
+1. Open **src/03_build_ai_pipeline.py** and review the pipeline:
+
+    - **Source:** public.cases.
+
+    - **Step 1:** split each opinion into chunks of 512 tokens with a 64-token overlap.
+
+    - **Step 2:** embed each chunk with the **lab-embedding** model.
+
+    - **Sink:** public.case_opinion_chunks.
+
+    ![](./media/image57.png)
+
+2. Run the script:
+
+    ```powershell
+    python 03_build_ai_pipeline.py
+    ```
+
+3. Review the compiled pipeline: **[SOURCE] public.cases → [STEP 1] CHUNK → [STEP 2] EMBED → [SINK] public.case_opinion_chunks**.
+
+    ![](./media/image58.png)
+
+4. Wait 2–10 minutes while the script polls the status. Confirm **last_run_status=completed** and that every check shows **[PASS]**: **4,803 chunks across 377 cases**, all embedded with **1536** dimensions.
+
+    ![](./media/image59.png)
+
+    **Note:** The script also adds the real case ID, court and decision date to every chunk. The search filters in Exercise 4 use these columns.
+
+### Task 3: Monitor the pipeline in Visual Studio Code
+
+1. In the **PostgreSQL** pane, expand **Contoso Legal HorizonDB** \> **Databases**.
+
+    ![](./media/image60.png)
+
+2. Right-click **postgres** and select **Pipelines & Workflows**.
+
+    ![](./media/image61.png)
+
+3. On the **AI Pipelines** tab, select **case_opinion_embedding_pipeline**.
+
+    ![](./media/image62.png)
+
+4. Under **Runs**, select the latest run.
+
+    ![](./media/image63.png)
+
+5. If the message **Could not load pipeline runs** appears, select **Retry runs**.
+
+    ![](./media/image64.png)
+
+6. Review the run: status **completed**, **4803** rows processed, and the execution graph from the source table through the chunk and embed steps to the sink.
+
+    ![](./media/image65.png)
+
+    **Note:** The run details can time out after 15 seconds while the view loads. Selecting **Retry runs** loads them again.
+
+7. In **explore-horizondb.sql**, select the lines of **Q5** and select **Run**. Confirm that **ai.status()** shows **last_run_status** = **completed**.
+
+    ![](./media/image66.png)
+
+    **Important:** A completed run proves that the pipeline finished, and the [PASS] checks prove that the data is right. Always verify an AI pipeline’s output before you build indexes on it.
+
+## Exercise 4: Build the graph and search indexes
+
+**Duration:** 15 minutes
+
+In this exercise, you add a citation graph and two search indexes. After this exercise, one database serves relational, keyword, vector and graph queries.
+
+### Task 1: Build the citation graph with Apache AGE
+
+1. Open **src/04_build_citation_graph.py**. Each case becomes a **(:case)** node, and each citation becomes a **[:REF]** edge, meaning “this case cites that case”. The graph is loaded with an AI pipeline that has a graph sink.
+
+    ![](./media/image67.png)
+
+2. Run the script (2–7 minutes):
+
+    ```powershell
+    python 04_build_citation_graph.py
+    ```
+
+3. Confirm **case_graph is ready: 377 case nodes, 989 unique REF edges**.
+
+    ![](./media/image68.png)
+
+4. In **explore-horizondb.sql**, select the lines of **Q8** and select **Run**. The results list the 10 most-cited cases.
+
+    ![](./media/image69.png)
+
+5. Select the lines of **Q9** and select **Run**. In the results, switch to the **graph** view and explore the citation network.
+
+    ![](./media/image70.png)
+
+### Task 2: Build the BM25 and DiskANN indexes
+
+1. Open **src/05_build_search_indexes.py**. It creates:
+
+    - **idx_cases_bm25**: a BM25 keyword index on the opinions. A **lower** score means a more relevant case.
+
+    - **idx_case_opinion_chunks_diskann**: a DiskANN vector index on the chunk embeddings.
+
+    ![](./media/image71.png)
+
+2. Run the script:
+
+    ```powershell
+    python 05_build_search_indexes.py
+    ```
+
+3. Review the output: the top 5 BM25 matches for **surface water drainage**, the DiskANN index (**valid=True**) and a semantic search limited to Washington Supreme Court cases since 1950.
+
+    ![](./media/image72.png)
+
+### Task 3: Compare the retrieval modes in SQL
+
+1. In **explore-horizondb.sql**, run **Q6**: a BM25 search for **common enemy doctrine**. It finds opinions that use the exact legal term.
+
+    ![](./media/image73.png)
+
+2. Run **Q7**: a semantic search for **a neighbor diverted rainwater onto my land**, filtered to the Court of Appeals since 1970. It finds cases with similar facts, even when they use other words.
+
+    ![](./media/image74.png)
+
+3. Run **Q10**: **azure_ai.extract** pulls the holding, issues and disposition of the top BM25 match as JSON, inside the database.
+
+    ![](./media/image75.png)
+
+    **Tip:** Keyword search is precise but misses cases that describe the same facts with other words. Vector search finds similar facts but can miss the doctrine name. The graph finds related authorities that neither search returns. CaseCounsel uses all three.
+
+## Exercise 5: Build the CaseCounsel agent with Microsoft Agent Framework
+
+**Duration:** 25 minutes
+
+In this exercise, you test the five research tools on their own, and then give them to an agent step by step and compare its answers.
+
+### Task 1: Review and test the tools
+
+1. Open **src/research_tools.py**. Each tool is a Python function with the **@tool** decorator from Microsoft Agent Framework. The tool description and parameter descriptions tell the model when and how to call the tool. Each tool prints a **“… was called”** line, so you can see which tools the agent used.
+
+    ![](./media/image76.png)
+
+2. Run the test script, which calls each tool directly:
+
+    ```powershell
+    python 06_test_tools.py
+    ```
+
+3. Review **Tool 1** (keyword search) and **Tool 2** (semantic search) results.
+
+    ![](./media/image77.png)
+
+    ![](./media/image78.png)
+
+4. Review the **union** of case IDs from tools 1 and 2, and the related precedents that **Tool 3** finds in the citation graph.
+
+    ![](./media/image79.png)
+
+5. Review the case briefs that **Tool 4** extracts: issues, holding, disposition and statutes.
+
+    ![](./media/image80.png)
+
+6. Review **Tool 5**: the rainfall in Seattle in February 2024 (**106.3 mm on 22 of 29 days**). Confirm **Done. All five tools answered.**
+
+    ![](./media/image81.png)
+
+### Task 2: Run the agent with two search tools
+
+1. Open **src/counsel_agent.py**. **OpenAIChatClient** connects to the gpt-5.4 deployment in Foundry, and **as_agent()** creates an agent that calls the tools, reads the results and writes the answer.
+
+    ![](./media/image82.png)
+
+2. Run the agent with tools 1 and 2:
+
+    ```powershell
+    python 07_run_agent.py --tools 2
+    ```
+
+3. Confirm that **keyword_case_search** and **semantic_case_search** were called. The agent chose the search words itself.
+
+    ![](./media/image83.png)
+
+4. Review the answer: the most relevant Washington cases, the legal theories to evaluate and the time taken.
+
+    ![](./media/image84.png)
+
+    ![](./media/image85.png)
+
+### Task 3: Add the citation graph and extraction tools
+
+1. Run the agent with three tools. It now also follows the citation graph to related precedents.
+
+    ```powershell
+    python 07_run_agent.py --tools 3
+    ```
+
+    ![](./media/image86.png)
+
+2. Run the agent with four tools. It now also extracts real holdings and statutes from the cases.
+
+    ```powershell
+    python 07_run_agent.py --tools 4
+    ```
+
+    ![](./media/image87.png)
+
+### Task 4: Run the full agent
+
+1. Run the agent with all five tools:
+
+    ```powershell
+    python 07_run_agent.py --tools 5
+    ```
+
+    - The question asks for a legal analysis for a Seattle client whose property floods after the city changed the road drainage in **February 2024**.
+
+2. Confirm that the answer includes **Weather Evidence** for February 2024.
+
+    ![](./media/image88.png)
+
+3. Review the **Conclusion** and the **Practical Next-Step Proof Checklist**.
+
+    ![](./media/image89.png)
+
+4. Ask your own question, for example:
+
+    ```powershell
+    python 07_run_agent.py --tools 5 --question "A neighbor raised his lot in Tacoma and now rainwater runs into my client's basement. What doctrine applies?"
+    ```
+
+    ![](./media/image90.png)
+
+    **Note:** CaseCounsel is a research aid, not legal advice. It cites only cases that its tools returned, but an attorney must always check the sources.
+
+## Exercise 6: Add long-term memory and a web app
+
+**Duration:** 20 minutes
+
+In this exercise, you give CaseCounsel memory across conversations with Mem0, stored in HorizonDB, and then run it as a web app.
+
+### Task 1: Add long-term memory with Mem0
+
+1. Open **src/memory_store.py**. Mem0 uses gpt-5.4 to extract facts from each conversation turn and stores them in the **contoso_counsel_memory** table in HorizonDB.
+
+    ![](./media/image91.png)
+
+2. Open **src/08_agent_memory.py**. For each turn, the script retrieves the memories, gives them to the agent, runs the agent and saves the new facts.
+
+    ![](./media/image92.png)
+
+3. Run turn 1:
+
+    ```powershell
+    python 08_agent_memory.py --turn 1
+    ```
+
+    ![](./media/image93.png)
+
+    **Note:** On the first run, Mem0 downloads a small language model (**en-core-web-sm**) and may show a **PostHog** message. Both are expected.
+
+4. Confirm that turn 1 has **no memories yet**, calls no tools, and saves two new memories: Priya is an attorney at Contoso Legal, and her client owns a house in **Queen Anne**, Seattle.
+
+    ![](./media/image94.png)
+
+5. Run turn 2. The agent uses the stored location for the case-law and weather research.
+
+    ```powershell
+    python 08_agent_memory.py --turn 2
+    ```
+
+    ![](./media/image95.png)
+
+6. Run turn 3. The agent builds on its earlier findings and lists the evidence to collect.
+
+    ```powershell
+    python 08_agent_memory.py --turn 3
+    ```
+
+    ![](./media/image96.png)
+
+7. Run turn 4. The agent answers **Queen Anne, Seattle** and **February 2024** from memory.
+
+    ```powershell
+    python 08_agent_memory.py --turn 4
+    ```
+
+    ![](./media/image97.png)
+
+    **Note:** Each turn runs as a new Python process, so everything the agent remembers comes from HorizonDB, not from the program.
+
+8. In **explore-horizondb.sql**, run **Q11** to see the memories stored for **attorney-priya**.
+
+    ![](./media/image98.png)
+
+### Task 2: Run the CaseCounsel web app
+
+1. Open **src/app.py**. The app wraps the same agent and memory in a Gradio web page with a **Tool trace** panel and a **Mem0 long-term memory** panel.
+
+    ![](./media/image99.png)
+
+2. Start the app:
+
+    ```powershell
+    python app.py
+    ```
+
+3. Wait until the terminal shows **Running on local URL: http://127.0.0.1:7860**.
+
+    ![](./media/image100.png)
+
+    **Note:** The **DeprecationWarning** lines from Gradio and websockets are expected and can be ignored.
+
+4. Open **http://127.0.0.1:7860** in Microsoft Edge. The **CaseCounsel – Contoso Legal research assistant** page opens.
+
+    ![](./media/image101.png)
+
+5. Select **Sample 1** and then **Send**.
+
+    ![](./media/image102.png)
+
+6. Watch the **Tool trace** panel while the agent runs.
+
+    ![](./media/image103.png)
+
+7. Confirm the answer and the new memories under **Saved from this turn**.
+
+    ![](./media/image104.png)
+
+8. Select **Sample 2** and **Send**.
+
+    ![](./media/image105.png)
+
+9. Review the answer. The **Tool trace** shows all five tools with their run times.
+
+    ![](./media/image106.png)
+
+10. Select **Sample 3** and **Send**.
+
+    ![](./media/image107.png)
+
+11. Review the answer and the memories retrieved and saved for this turn.
+
+    ![](./media/image108.png)
+
+    **Important:** Leave the app running for Exercise 7.
+
+## Exercise 7: Test a failover and clean up
+
+**Duration:** 10 minutes
+
+In this exercise, you trigger a HorizonDB failover while the app is running, confirm that the app keeps working, and then delete the lab resources.
+
+### Task 1: Fail over the HorizonDB cluster
+
+1. In the Azure portal, open the **HorizonDB cluster** and select **Settings** \> **High availability**.
+
+    ![](./media/image109.png)
+
+2. Select **Failover**.
+
+    ![](./media/image110.png)
+
+3. In **Fail over to standby node**, select **Fail over**.
+
+    ![](./media/image111.png)
+
+4. A notification shows **Failing over cluster**.
+
+    ![](./media/image112.png)
+
+5. Wait for the notification **Cluster failover completed**.
+
+    ![](./media/image113.png)
+
+6. Switch back to the app at once, select **Sample 4** (*What other defendants should I consider?*) and **Send**. Confirm that the answer comes back normally.
+
+    ![](./media/image114.png)
+
+7. In the VS Code terminal, you may see **Mem0: search attempt 1/5 failed … Retrying**. This is the retry logic covering the failover.
+
+    ![](./media/image115.png)
+
+    **Note:** The research tools open a new connection for every call, so the next call reaches the new primary node through the same endpoint. Mem0 keeps long-lived connections, which drop during the failover, so its searches are retried. VS Code may also show a **Connection pool timeout** notification; you can ignore it.
+
+### Task 2: Stop the app and clean up
+
+1. In the terminal, press **Ctrl+C** to stop the app, and then run `deactivate`.
+
+2. In the Azure portal, open **ResourceGroup1**. Select all four resources, and then select **…** \> **Delete**.
+
+    ![](./media/image116.png)
+
+3. Type **delete** to confirm, and select **Delete**.
+
+    ![](./media/image117.png)
+
+4. In **Delete confirmation**, select **Delete**.
+
+    ![](./media/image118.png)
+
+    **Important:** Delete only the resources, not **ResourceGroup1**. The resource group belongs to the cloud slice.
+
+## Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| ResourceGroup1 wasn’t found | You’re signed in with another account. Run `az login` again with the lab credentials. |
+| Security warning when you run a script | Type **R** (Run once) and press **Enter**. |
+| Connection times out | Your public IP changed. In **Networking**, select **Add current client IP address** and **Save**. |
+| VS Code asks for a password again | Enter the HorizonDB admin password you chose in Exercise 1. |
+| 01_prepare_database.py asks to update azure.extensions | The parameter group isn’t applied yet. Wait until the pool is in sync, then run the script again. |
+| Could not load pipeline runs | Select **Retry runs** in Pipelines & Workflows. |
+| The pipeline status is failed | Check the text-embedding-3-small quota, then run 03_build_ai_pipeline.py again. |
+| ImportError for agent_framework or mem0 | Activate .venv and run `pip install -r requirements.txt` again. |
+| Weather tool returns WEATHER_EVIDENCE_ERROR | The VM can’t reach archive-api.open-meteo.com. The agent continues without weather data. |
+| Port 7860 is in use | Stop the other app with Ctrl+C. |
 
 ## Summary
 
-In this lab, you created an Azure HorizonDB cluster and an Azure OpenAI resource with the gpt-5.4 chat model and the text-embedding-3-small embedding model. You configured a parameter group to allow the azure_ai, vector, pg_diskann, postgis, and uuid-ossp extensions, and seeded the database with shipment data, in-database generated embeddings, and a DiskANN vector index. You then ran the HorizonShip FastAPI backend and React frontend, explored shipments on the map, and used an agentic Shipment assistant built on the Microsoft Agent Framework to answer natural-language questions using vector search over Postgres data. Finally, you cleaned up the Azure resources.
+In this lab, you built **CaseCounsel**, an agentic legal research app for Contoso Legal, on a single Azure HorizonDB database. You:
+
+- Deployed a highly available HorizonDB cluster and Microsoft Foundry models into ResourceGroup1.
+
+- Enabled the AI extensions and registered the Foundry models so SQL can call them.
+
+- Built an AI pipeline that chunked and embedded 377 court opinions into 4,803 chunks inside the database.
+
+- Added a citation graph with Apache AGE, a BM25 keyword index and a DiskANN vector index.
+
+- Built an agent with Microsoft Agent Framework that combines keyword, semantic and graph search, in-database extraction and weather data.
+
+- Added long-term memory with Mem0, ran the agent as a web app and kept it working through a failover.
+
+The same pattern works beyond legal research: any agent that needs trusted context from business data can use one HorizonDB database for its records, embeddings, search indexes, graph and memory, with fewer services to run and no copies of data to keep in sync.
