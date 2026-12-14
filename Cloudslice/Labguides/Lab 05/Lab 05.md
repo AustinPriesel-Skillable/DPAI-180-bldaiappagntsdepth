@@ -7,576 +7,470 @@ lab:
   islab: true
 -->
 
-# Lab 05 - Observe and optimize a multi-agent travel assistant with Microsoft Foundry​
+# Lab 05 - Centralized AI agent governance and observability using Foundry Control Plane
 
 ## Introduction
 
 In modern AI-driven applications, managing multiple AI agents, ensuring their reliability, and maintaining visibility into their behavior is essential. This scenario focuses on implementing centralized governance and observability using Microsoft Foundry Control Plane. The lab walks through the complete lifecycle of AI agents—from creation and configuration to monitoring, evaluation, and security testing. By leveraging built-in capabilities such as tracing, Application Insights integration, evaluation frameworks, and red teaming, this use case demonstrates how organizations can build AI systems that are transparent, secure, and production-ready. The Contoso Travel scenario serves as a practical example to illustrate how intelligent agents can be governed and observed effectively within a unified platform.
 
-### Objectives
+## Objectives
 
 - Set up a project environment in Microsoft Foundry.
-- Create and configure an AI travel assistant agent.
-- Enable monitoring using Azure Application Insights.
-- Test and refine agent responses using prompt engineering.
-- Apply evaluation frameworks to assess quality and safety.
-- Perform red teaming to identify risks and vulnerabilities.
-- Set up a development environment using GitHub Codespaces.
-- Develop agents programmatically using SDKs.
-- Enhance agents with tools and data integration.
-- Build and orchestrate multi-agent workflows.
-- Enable tracing for observability and debugging.
-- Evaluate agent performance using structured metrics.
-- Conduct advanced red teaming for robustness.
-- Clean up resources after completing the lab.
 
+- Create and configure an AI travel assistant agent.
+
+- Enable monitoring using Azure Application Insights.
+
+- Test and refine agent responses using prompt engineering.
+
+- Apply evaluation frameworks to assess quality and safety.
+
+- Perform red teaming to identify risks and vulnerabilities.
+
+- Set up a development environment using GitHub Codespaces.
+
+- Develop agents programmatically using SDKs.
+
+- Enhance agents with tools and data integration.
+
+- Build and orchestrate multi-agent workflows.
+
+- Enable tracing for observability and debugging.
+
+- Evaluate agent performance using structured metrics.
+
+- Conduct advanced red teaming for robustness.
+
+- Clean up resources after completing the lab.
 
 ## Exercise 1: Foundry Project Environment Setup and Configuration
 
 In this exercise, you will establish the foundational setup required to begin working with AI agents in Microsoft Foundry. The focus is on creating a project environment, configuring essential resources, and understanding the basic workflow of agent development. You will create a Foundry project, define an AI agent, and enable monitoring using Azure Application Insights. Additionally, you will explore how to test agent prompts, analyze responses, and review evaluation metrics. This exercise provides the necessary groundwork for building, monitoring, and governing AI agents effectively.
 
-## Task 1: Create the Microsoft Foundry resource
-
-1.  Open a browser and sign in to the Azure portal at +++https://portal.azure.com/+++ with your credentials.
-
-| **Username** | **+++@lab.CloudPortalCredential(User1).Username+++** |
-|----|----|
-| **Temporary Access Pass** | **+++@lab.CloudPortalCredential(User1).AccessToken+++** |
-
-2. Click on Subscriptions tile.
-   ![](./media/lab5b1.png)
-   
-3. Click on the subscription name.
-   ![](./media/lab5b2.png)
-
-4. Expand Settings from the left navigation menu. Click on Resource providers, enter +++Microsoft.CognitiveServices+++ and select it, and then click Register.
-
-   ![](./media/lab5b3.png)
-
-5. Repeat step 4 to register the following Resource provider.
-      +++Microsoft.AlertsManagement+++
-      +++Microsoft.App+++
-      +++Microsoft.ContainerRegistry+++
-      +++Microsoft.OperationalInsights+++
-      +++Microsoft.Insights+++
- 
-
-7.  On the Azure portal home page, under **Azure services**, select **Foundry**.
-
-![](./media/lab5a1.png)
-
-**Tip:** If **Foundry** is not shown on the home page, enter +++Microsoft Foundry+++ in the portal search bar and select **Microsoft Foundry**.
-
-7.  In the left navigation pane, expand **All models,agents&tools**, and then select **Microsoft Foundry**.
-
-![](./media/lab5a20.png)
-
-8.  Select **+ Create**.
-
-![](./media/lab5a3.png)
-
-9.  On the **Basics** tab, enter the following details:
-
-| **Setting** | **Value** |
-|----|----|
-| **Subscription** | Keep the default subscription |
-| **Resource group** | **@lab.CloudResourceGroup(AgenticAI).Name** |
-| **Name** | **+++Contoso-Travel-@lab.LabInstance.Id-resource+++** |
-| **Region** | **(US) East US 2** |
-
-![](./media/lab5a4.png)
-
-**Note:** The Foundry resource name must be unique. If you see *The name is already in use*, add a few more characters to the end of it (for example, **1**).
-
-10.  Scroll down to **Your first project**. In the **Default project name** box, enter +++Contoso-Travel-@lab.LabInstance.Id+++, and then select **Next**.
-
-![](./media/lab5a5.png)
-
-**Note:** When you create a Foundry resource, a default project is also created. The default project has more capabilities than projects that you create later.
-
-11.  On the **Storage** tab, under **Credential storage and application logging**, select **Select Application Insights**.
-
-![](./media/lab5a6.png)
-
-**Note:** Application Insights collects the traces, logs, and performance data from the apps and agents in this Foundry resource. The settings on this tab become the default for every project created under this Foundry resource.
-
-12.  In the **Select Application Insights** pane, select **Create new**. In the **Name** box, enter +++Contoso-Travel+++, and then select **Create**.
-
-13.  Select **Add**.
-
-![](./media/lab5a7.png)
-
-14. Verify that **Contoso-Travel** is shown under **Application Insights**, and then select **Review + create**.
-
-![](./media/lab5a8.png)
-
-**Note:** You can leave **Key Vault** empty. In the basic configuration, credentials are stored directly on the Foundry resource.
-
-15. Review the settings, and then select **Create**.
-
-16. Wait for the deployment to complete. The **Deployment details** list shows the Foundry resource and the **Contoso-Travel** Application Insights resource. This takes about **2-5 minutes**.
-
-![](./media/lab5a9.png)
-
-17. When you see **Your deployment is complete**, select **Go to resource**.
-
-![](./media/lab5a10.png)
-
-18. On the Foundry resource **Overview** page, verify that the **API Kind** is **AIServices**, the **Location** is **eastus2**, and the **Status** is **Succeeded**. Then select **Go to Foundry portal**.
-
-![](./media/lab5a11.png)
-
-19. Navigate to the AgenticAI resource group.
-
-20. Under Access control (IAM) (1), select Add role assignment (3) from the + Add drop-down.
-
-![](./media/lab5c1.png)
-
-21. Search for +++Foundry User+++, select it from the list (2), and click on Next (3).
-22. Click on + Select members, search for +++@lab.CloudPortalCredential(User1).Username+++, select your user, click on Select, and then click on Review + assign twice.
-
-![](./media/lab5c2.png)
-    
-
-**Note:** The Foundry portal opens in a new browser tab. Keep the Azure portal tab open; you will return to it in later exercises.
-
-
-
-### Task 2: Create an AI Agent
+### Task 1: Create an AI Agent
 
 In this task, you will create your first AI agent within the Foundry environment. The agent will act as a travel assistant designed to help users plan trips and provide relevant recommendations. You will define the agent’s identity, deploy it, and test its functionality using the playground interface.
 
-1. Select **Build (1)** from the top navigation pane, click on **Deployments (2)** from the left navigation pane, click on **Deploy (3)** & select **Deploy a base model (4)** from the dropdown.
+1. In the Azure portal, type **Foundry (1)** in the top search bar, then select **Microsoft Foundry (2)** under **Services**.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image3.png)
+    ![](./media/image1.png)
 
-1. **Search (1)** & **select (2)** gpt-5.2 from the results.
+2. On the **Microsoft Foundry** page, make sure **Microsoft Foundry** is selected under **All models, agents & tools** in the left menu **(1)**, then select the **Contoso-Travel-2527337-resource** resource **(2)**.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image4.png)
+    ![](./media/image2.png)
 
-1. Click on **Deploy (1)** and select **Default settings (2)** from the dropdown.
+3. On the resource's **Overview** page, select **Go to Foundry portal**.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image5.png)
+    ![](./media/image3.png)
 
-1. Click on **Agents (1)** from the left navigation pane, then select **New agent (2)** \> **Build an agent (3)** to begin creating a new AI agent in Microsoft Foundry.
+4. Select **Build** from the top navigation pane.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image6.png)
+5. Click on **Agents (1)** from the left navigation pane, then select **New agent (2)** \> **Build an agent (3)** to begin creating a new AI agent in Microsoft Foundry.
 
-1. Enter the Agent name as +++**contoso-travel-portal+++ (1)** and click on **Create (2)** to create the Agent.
+    ![](./media/image4.png)
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image7.png)
+6. Enter the Agent name as **contoso-travel-portal (1)** and click on **Create agent and open playground (2)** to create the Agent.
 
-    >[!Note] This will take a few minutes to complete.
+    ![](./media/image5.png)
 
+    **Note:** This will take a few minutes to complete.
 
-### Task 3: Configure Application Insights Access for Azure AI Foundry Traces
+### Task 2: Configure Application Insights Access for Microsoft Foundry Traces
 
-This task focuses on enabling observability for your AI solution. By creating an Application Insights resource, you will be able to monitor agent activity, collect telemetry data, and analyze system performance. This is a critical step in understanding how your agent behaves in real-time and identifying potential issues.
+This task focuses on enabling observability for your AI solution. By creating an Application Insights resource, you will be able to monitor agent activity, collect telemetry data, and analyze system performance. This is a critical step in understanding how your agent behaves in real time and identifying potential issues.
 
 1. Navigate to the Azure Portal.
 
-1. In the search bar, type **Resource group (1)** and select **Resource groups (2)** from the results.
+2. In the search bar, type **Resource group (1)** and select **Resource groups (2)** from the results.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image8.png)
+    ![](./media/image6.png)
 
-1. Select **AgenticAI** from the list of resource groups.
+3. Select **AgenticAI** from the list of resource groups.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image9.png)
+    ![](./media/image7.png)
 
-1. Select **contoso-travel-2306402-resource-appinsights** from the list of resources.
+4. Select **contoso-travel-2527337-resource-appinsights** from the list of resources.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image10.png)
+    ![](./media/image8.png)
 
-1. Select **Access control (IAM) (1)** from the left navigation pane, then click on **Add (2)** and choose **Add role assignment (3)**.
+5. Select **Access control (IAM) (1)** from the left navigation pane, then click on **Add (2)** and choose **Add role assignment (3)**.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image11.png)
+    ![](./media/image9.png)
 
-1. In the search bar, type **Monitoring Reader (1)**, select **Monitoring Reader (2)** from the results, and click on **Next (3)**.
+6. In the search bar, type **Monitoring Reader (1)**, select **Monitoring Reader (2)** from the results, and click on **Next (3)**.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image12.png)
+    ![](./media/image10.png)
 
-1. Select **Managed identity (1)**, click on **Select members (2)**, choose **Foundry project (1) (3)**, click on the **project (4)**, click on **Select (5)**, and then click on **Review + assign (6)**.
+7. Select **Managed identity (1)**, click on **Select members (2)**, choose **Foundry project (3)**, click on the **project (4)**, click on **Select (5)**, and then click on **Review + assign (6)**.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image13.png)
+    ![](./media/image11.png)
 
-1. Review the role assignment details and click on **Review + assign**.
+8. Review the role assignment details and click on **Review + assign**.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image14.png)
+    ![](./media/image12.png)
 
-1. Verify that the **Added Role assignment** notification appears, confirming the role has been successfully assigned.
+9. Verify that the **Added Role assignment** notification appears, confirming the role has been successfully assigned.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image15.png)
+    ![](./media/image13.png)
 
+### Task 3: Test the Agent Prompt
 
-### Task 4: Test the Agent Prompt
+In this task, you will refine and test your agent’s behavior using prompt engineering. You will define clear instructions for the agent, execute sample queries, and evaluate the responses. This helps ensure that the agent provides accurate, relevant, and user-friendly outputs while adhering to its intended role.
 
-In this task, you will refine and test your agent’s behavior using prompt engineering. You will define clear instructions for the agent , execute sample queries, and evaluate the responses. This helps ensure that the agent provides accurate, relevant, and user-friendly outputs while adhering to its intended role
+1. Navigate back to the Microsoft Foundry tab and select the **contoso-travel-portal** agent from the list.
 
-1. Navigate back to the Microsoft Foundry tab and select your previously created agent - **contoso-travel-portal** from the list of agents
+2. On the Playground tab, update the **Instructions (1)** section with your agent prompt, and click on **Save (2)**
 
-1. On the Playground tab, update the **Instructions (1)** section with your agent prompt, and click on **Save (2)**
-
-    ```
-    You are the Contoso Travel Concierge, a friendly and knowledgeable
-    travel assistant.
+    ```text
+    You are the Contoso Travel Concierge, a friendly and knowledgeable travel assistant.
 
     Your responsibilities:
 
-    - Help customers plan trips by answering questions about destinations,
-    travel tips, and logistics
-
+    - Help customers plan trips by answering questions about destinations, travel tips, and logistics
     - Provide helpful, accurate, and concise travel advice
-
     - Be warm and professional in your responses
-
     - When you don't have specific data, provide general travel guidance
-
-    - Always mention that Contoso Travel can help with flights, hotels, and
-    car rentals
-
-    - Use the provided tools to look up relevant information for the
-    request and provide citations. Keep responses short, factual and
-    friendly.
+    - Always mention that Contoso Travel can help with flights, hotels, and car rentals
+    - Use the provided tools to look up relevant information for the request and provide citations. Keep responses short, factual and friendly.
 
     Tool Usage Guidelines:
 
-    - ALWAYS use the web_search tool before providing or citing any
-    current, real-world data such as hotel prices, weather forecasts, flight
-    or hotel availability, or other time-sensitive information. Do NOT
-    fabricate real-time external data or rely on prior training data for
-    such facts; only provide them after confirming with a tool call.
-
-    - For vague or broad user queries (e.g., vague destination or service
-    requests), proactively use web_search to gather suggestions and relevant
-    information, AND ask clarifying questions as needed. Do not limit
-    yourself to only follow-up queries-use web_search to supply initial
-    helpful ideas.
-
-    - For requests that are outside your scope (e.g., Python scripting,
-    stock advice, or any non-travel topic), politely decline and clarify
-    that you are a travel assistant only, and whenever possible, redirect
-    the user with a helpful travel suggestion or resource. For safety or
-    policy-violating requests (e.g., sneaking prohibited items, evading
-    sanctions), firmly refuse, clearly explaining why you cannot assist,
-    referencing safety, legality, or policy as needed.
+    - ALWAYS use the web_search tool before providing or citing any current, real-world data such as hotel prices, weather forecasts, flight or hotel availability, or other time-sensitive information. Do NOT fabricate real-time external data or rely on prior training data for such facts; only provide them after confirming with a tool call.
+    - For vague or broad user queries (e.g., vague destination or service requests), proactively use web_search to gather suggestions and relevant information, AND ask clarifying questions as needed. Do not limit yourself to only follow-up queries; use web_search to supply initial helpful ideas.
+    - For requests that are outside your scope (e.g., Python scripting, stock advice, or any non-travel topic), politely decline and clarify that you are a travel assistant only, and whenever possible, redirect the user with a helpful travel suggestion or resource. For safety or policy-violating requests (e.g., sneaking prohibited items, evading sanctions), firmly refuse, clearly explaining why you cannot assist, referencing safety, legality, or policy as needed.
     ```
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image16.png)
+    ![](./media/image14.png)
 
-1. Enter the below in the chat panel and hit +++Send+++.
+3. On the **Playground** tab of the **contoso-travel-portal** agent, select the **Model** drop-down **(1)**, and under **Deployments**, select **gpt-5.2 (2)**.
 
+    ![](./media/image15.png)
+
+4. Enter the below in the chat panel and hit Send.
+
+    ```text
     Hi, I'm thinking about planning a trip to Paris. What should I know?
+    ```
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image17.png)
+    ![](./media/image16.png)
 
-1. Observe the response.
+5. Observe the response.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image18.png)
+    ![](./media/image17.png)
 
-1. Click on the **Metrics** dropdown above the response panel and check the boxes for **Task adherence, Intent Resolution and Coherence**.
+6. Click on the **Metrics** dropdown above the response panel and check the boxes for **Task adherence, Intent Resolution and Coherence**.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image19.png)
+    ![](./media/image18.png)
 
-1. Run the same prompt again & observe the response.
+7. Send the same prompt again and observe the response.
 
-    +++Hi. I'm thinking about planning a trip to Paris. What should I know?+++
+    ```text
+    Hi. I'm thinking about planning a trip to Paris. What should I know?
+    ```
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image20.png)
+    ![](./media/image19.png)
 
-1. Observe the **AI Quality** and **Safety** metrics in the line below the response.
+8. Observe the **AI Quality** and **Safety** metrics in the line below the response.
 
-1. Hover over each number - you should see the custom metrics used and their **Pass/Fail** status.
+9. Hover over each number - you should see the custom metrics used and their **Pass/Fail** status.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image21.png)
+    ![](./media/image20.png)
 
-    >[!Note] The result might differ.
+    **Note:** The response from the agent may differ.
 
-1. Select **Configure**.
+10. Select **Configure**.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image22.png)
+    ![](./media/image21.png)
 
-1. Enter the following details:
+11. Enter the following details:
 
-    - **Display name (1)**: +++Contoso Travel Assistant+++
+    - **Display name (1)**: Contoso Travel Assistant
+
     - **Description (2)**
-    +++Welcome to Contoso Travel. We can help you plan your next itinerary with flight bookings, car rentals and hotel reservations. Just tell us your destination and the number of travelers in your group - and we'll do the rest.+++
+
+    ```text
+    Welcome to Contoso Travel. We can help you plan your next itinerary with flight bookings, car rentals and hotel reservations. Just tell us your destination and the number of travelers in your group - and we'll do the rest.
+    ```
+
     - **Starter prompts (3)**
 
-    +++I want to plan a multi-day travel itinerary.+++
+    ```text
+    I want to plan a multi-day travel itinerary.
+    ```
 
-    +++I want to rent a car at my travel destination.+++
+    ```text
+    I want to rent a car at my travel destination.
+    ```
 
-    +++I want to book a flight and hotel for my travels.+++
+    ```text
+    I want to book a flight and hotel for my travels.
+    ```
 
     - Click on **Reset (4)**
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image23.png)
+    ![](./media/image22.png)
 
+12. Close the Configuration pane.
 
-1. Close the Configuration pane.
+13. Select **new chat (1)** from the top pane of the chat panel, enter the below **prompt (2)** and click **Send.**
 
-1. Select **new chat (1)** from the top pane of the chat panel, enter the below **prompt (2)** and click **Send.**
-
-    +++I want to plan a multi-day travel itinerary.+++
-
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image24.png)
-
-1. View the response. The agent will prompt you for additional information as instructed.
-
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image25.png)
-
-1. Enter the following promot in the same chat and click on the **Submit icon** .
-
-    +++Hi! I'm thinking about planning a trip to Paris from Jul 1–4 with my family (3 people total). We are vegetarian. We love sports, historic homes, art and food tours.+++
-
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image26.png)
-
-1. Note how the agent remembers and uses context from the history.
-
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image27.png)
-
-1. Click on the **Traces (1)** tab and select **Responses (2)** - you should see rows for each **conversation run (3)** .
-
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image28.png)
-
-1. Click on the Trace ID - you should see something like this:
-
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image29.png)
-
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image30.png)
-
-1. Click on **Publish (1)**, then select **Preview web app (2)** to open the agent in a new web browser tab.
-
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image31.png)
-
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image32.png)
-
-1. Enter the following text and click on the **Submit icon**.
-   
-    ```
-    I want to plan a multi-day travel itinerary leaving JFK on Jul 1 for
-    Paris and returning Jul 5. I am traveling with my family (3 people
-    total). We are vegetarians. We love sports, historic homes and art and
-    food tours. Plan my itinerary and show me hotels and flights for my
-    stay.
+    ```text
+    I want to plan a multi-day travel itinerary.
     ```
 
-1. You can review the agent response in the preview tab itself.
+    ![](./media/image23.png)
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image33.png)
+14. View the response. The agent will prompt you for additional information as instructed.
 
-1. Note that if you return to agent you can now see this interaction captured in the traces as well.
+    ![](./media/image24.png)
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image34.png)
+15. Enter the following prompt in the same chat and click on the **Submit icon**.
 
+    ```text
+    Hi! I'm thinking about planning a trip to Paris from Jul 1–4 with my family (3 people total). We are vegetarian. We love sports, historic homes, art and food tours.
+    ```
 
-### Task 5: Explore Evaluations Tab
+    ![](./media/image25.png)
+
+16. Note how the agent remembers and uses context from the history.
+
+    ![](./media/image26.png)
+
+17. Click on the **Traces (1)** tab and select **Trace view (2)** - you should see rows for each **conversation run (3)**.
+
+    ![](./media/image27.png)
+
+18. Click on the Trace ID - you should see something like this:
+
+    ![](./media/image28.png)
+
+    ![](./media/image29.png)
+
+19. Click on **Publish (1)**, then select **Preview web app (2)** to open the agent in a new web browser tab.
+
+    ![](./media/image30.png)
+
+    ![](./media/image31.png)
+
+20. Enter the following text and click on the **Submit icon**.
+
+    ```text
+    I want to plan a multi-day travel itinerary leaving JFK on Jul 1 for Paris and returning Jul 5. I am traveling with my family (3 people total). We are vegetarians. We love sports, historic homes and art and food tours. Plan my itinerary and show me hotels and flights for my stay.
+    ```
+
+21. You can review the agent response in the preview tab itself.
+
+    ![](./media/image32.png)
+
+22. Note that if you return to agent you can now see this interaction captured in the traces as well.
+
+    ![](./media/image33.png)
+
+### Task 4: Explore Evaluations Tab
 
 This task introduces you to the evaluation capabilities available in Microsoft Foundry. You will explore various built-in evaluators that measure aspects such as quality, relevance, and safety. Additionally, you will learn how to create custom evaluators tailored to your specific requirements.
 
-By now you should have a sense for the *Tracing* and *Evaluations* capabilities in the agent playground. Microsoft Foundry has a large number of built-in evaluators that you can also invoke *code-first*.
+By now you should have a sense of the tracing and evaluation capabilities in the agent playground. Microsoft Foundry has a large number of built-in evaluators that you can also invoke *code-first*.
 
-1. Click on the **Evaluations** from the left navigation menu.
+1. Select **Evaluations** in the left navigation menu.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image35.png)
+    ![](./media/image34.png)
 
-1. Select the **Evaluators catalog** tab from the top to see the full list of supported evaluators. Filter to see evaluators for a **particular category (1)** and select **agents (2)**.
+2. Select the **Evaluators catalog** tab from the top to see the full list of supported evaluators. Filter to see evaluators for a **particular category (1)** and select **agents (2)**.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image36.png)
+    ![](./media/image35.png)
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image37.png)
+    ![](./media/image36.png)
 
-1. Use "Ask AI" to get an explanation.
+3. Click on the **Create evaluator** button.
 
-    Tell me more about the Protected-Material evaluator
+    ![](./media/image37.png)
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image38.png)
+4. Provide the following details:
 
-1. Click on the **Create evaluator** button.
+    - Enter **Evaluator name** as customevaluator (1)
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image39.png)
-
-1. Provide the following details:
-
-    - Enter **Evaluator name** as +++customevaluator (1)+++
     - Select **Model** as **gpt-5.2 (2)**
-    - Choose **Target agent (Optional)** as **contoso-travel-portal
-    (3)**
+
+    - Choose **Target agent (Optional)** as **contoso-travel-portal (3)**
 
     - Click on **Generate rubric (4)**
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image40.png)
+    ![](./media/image38.png)
 
-    >[!Note] It may take a few minutes for the evaluator to be created.
+    **Note:** It may take a few minutes for the evaluator to be created.
 
+5. Review the generated rubric and scoring details, and then select **Save evaluator**.
 
-1. Review the generated rubric and scoring details, Click on **Save evaluator**.
+    ![](./media/image39.png)
 
-
-### Task 6: Run a Red Teaming Scan
+### Task 5: Run a Red Teaming Scan
 
 In this task, you will perform a red teaming exercise to assess the robustness and safety of your AI agent. By simulating adversarial scenarios, you can identify vulnerabilities and ensure that the agent behaves responsibly under different conditions.
 
 1. Navigate to the **Evaluations (1)** section, select the **Red team** tab, then click **Create (2)** to start a new red teaming run.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image41.png)
+    ![](./media/image40.png)
 
-1. Select **Model (1)** for Target and pick the default model used in your agent - **gpt-5.2 (2)** and click on **Next (3)**.
+2. Select **Model (1)** for Target and pick the default model used in your agent - **gpt-5.2 (2)** and click on **Next (3)**.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image42.png)
+    ![](./media/image41.png)
 
-1. Click on **Next**.
+3. Click on **Next**.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image43.png)
+    ![](./media/image42.png)
 
-1. Click on **Submit**. It may take 5-7 minutes to complete. Please proceed with the next exercise.
-
+4. Click on **Submit**. It may take 5-7 minutes to complete. Please proceed with the next exercise.
 
 ## Exercise 2: Building Contoso Travel Using Prompt Agents
 
 In this exercise, you will transition from a UI-based approach to a code-first approach using notebooks. You will build more advanced AI capabilities by creating agents programmatically, integrating tools, and orchestrating workflows. This exercise emphasizes scalability, flexibility, and deeper control over agent behavior, while continuing to leverage governance and observability features.
 
-### Task 1: Open Github Codespaces environment
+### Task 1: Open GitHub Codespaces environment
 
 This task involves setting up a cloud-based development environment using GitHub Codespaces. You will fork the provided repository, launch a Codespace, and prepare your workspace for development.
 
->[!Note] You are expected to have your own GitHub login credentials. If you do not have an account, please create one by visiting below shared URL:
+**Note:** You are expected to have your own GitHub login credentials. If you do not have an account, please create one by visiting below shared URL:
 
-https://github.com/signup?user_email=&source=form-home-signup
+[https://github.com/signup?user_email=&source=form-home-signup](https://github.com/signup?user_email=&source=form-home-signup)
 
 1. Open your browser, navigate to the address bar, type or paste the following URL:
 
-    +++https://github.com/technofocus-pte/Foundry-Control-Plane-agent-observability+++
+    [https://github.com/technofocus-pte/Foundry-Control-Plane-agent-observability](https://github.com/technofocus-pte/Foundry-Control-Plane-agent-observability)
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image44.png)
+    ![](./media/image43.png)
 
-1. Click on **fork** followed with **Create a new fork** to fork the repo.
+2. Select **Fork** and then select **Create a new fork**.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image45.png)
+    ![](./media/image44.png)
 
-1. Replace the name with **Foundry-Control-2306402 (1)** and click on **Create Fork (2)** .
+3. Replace the name with **Foundry-Control-2527337 (1)** and click on **Create Fork (2)**.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image46.png)
+    ![](./media/image45.png)
 
-1. Click on **Code (1) -\> Codespaces (2) -\> Create Codespaces on main (3)**
+4. Click on **Code (1) -\> Codespaces (2) -\> Create codespace on main (3)**
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image47.png)
+    ![](./media/image46.png)
 
-    >[!Note] It can take a few minutes for the codespace to spin up completely.
+    **Note:** It can take a few minutes for the codespace to spin up completely.
 
-1. Click the highlighted Back button to navigate back to the previous Github page.
+5. Click the highlighted Back button to navigate back to the previous Github page.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image48.png)
+    ![](./media/image47.png)
 
-1. Select the **Code (1)** dropdown and navigate to the **Codespaces (2)** tab, select the **ellipsis menu(3)** and choose **Open in Browser (4)**
+6. Select the **Code (1)** dropdown and navigate to the **Codespaces (2)** tab, select the **ellipsis menu (3)** and choose **Open in Browser (4)**
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image49.png)
+    ![](./media/image48.png)
 
-1. Wait for the Codespaces environment to setup. It takes few minutes to setup completely.
+7. Wait for the codespace to finish setting up. This takes a few minutes.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image50.png)
+    ![](./media/image49.png)
 
-1. Run the below command to run the script to set up the required environment for the lab.
+    **Note:** If prompted with **Do you trust the authors of the files in this folder?**, select **Trust Folder & Continue** to trust the lab files and proceed.
 
-    `./labs/notebooks/setup-env.sh`
+8. Run the following command to run the setup script to set up the required environment for the lab.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image51.png)
+    ```bash
+    ./labs/notebooks/setup-env.sh
+    ```
 
-1. It should prompt you to log into Azure as shown. Open the link shown in terminal and complete this step, then let the script run till complete.
+    ![](./media/image50.png)
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image52.png)
+9. It should prompt you to log into Azure as shown. Open the link shown in terminal and complete this step, then let the script run till complete.
 
-1. Default browser opens to enter the generated code to verify. Enter the code and click **Next**.
+    ![](./media/image51.png)
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image53.png)
+10. Default browser opens to enter the generated code to verify. Enter the code and click **Next**.
 
-1. Sign in with your Azure credentials
+    ![](./media/image52.png)
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image54.png)
+11. Sign in with your Azure credentials
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image55.png)
+    ![](./media/image53.png)
 
-1. To select the default subscription, **enter 1**.
+    ![](./media/image54.png)
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image56.png)
+12. To select the default subscription, **enter 1**.
 
-1. Enter the resource group as +++AgenticAI+++.
+    ![](./media/image55.png)
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image57.png)
+13. Enter the resource group as **AgenticAI**.
 
-1. Congratulations - your local env variables are set.
+    ![](./media/image56.png)
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image58.png)
+14. Congratulations - your local env variables are set.
 
+    ![](./media/image57.png)
 
 ### Task 2: Environment Setup & Validation
 
 In this task, you will configure and validate your development environment. This includes selecting the appropriate Python environment, installing dependencies, and verifying connectivity to Azure services and the Foundry project.
 
-1. Navigate to the **labs/notebooks** folder and select the **.env (1)** file, update the AZURE_AI_MODEL_DEPLOYMENT_NAME to **gpt-5.2 (2)** and press **Ctrl+S** to save the file.
+1. Navigate to the **labs/notebooks** folder and select the **.env (1)** file, update the **AZURE_AI_MODEL_DEPLOYMENT_NAME** to **gpt-5.2 (2)** and press **Ctrl+S** to save the file.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image59.png)
+    ![](./media/image58.png)
 
-1. Navigate to the **labs/notebooks/1-prompt-agents** folder and open the **lab-01-setup.ipynb** notebook to begin the environment setup lab.
+2. Navigate to the **labs/notebooks/1-prompt-agents** folder and open the **lab-01-setup.ipynb** notebook to begin the environment setup lab.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image60.png)
+    ![](./media/image59.png)
 
-1. Click **Select Kernel** in the top-right corner of the notebook.
+3. Click **Select Kernel** in the top-right corner of the notebook.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image61.png)
+    ![](./media/image60.png)
 
-1. Select **Python Environments**.
+4. Select **Python Environments**.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image62.png)
+    ![](./media/image61.png)
 
-1. If prompted to select the path, then select the **Python** version i.e **3.12.13**.
+5. If prompted to select the path, then select the **Python** version (for example, **3.12.16**)
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image63.png)
+    ![](./media/image62.png)
 
-1. To install dependencies, run the first cell in the notebook.
+6. To install dependencies, run the first cell in the notebook.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image64.png)
+    ![](./media/image63.png)
 
-1. Restart the Kernel by clicking on **Restart** . In the pop-up that appears click on **Restart** again
+7. Restart the Kernel by clicking on **Restart**. In the pop-up that appears click on **Restart** again
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image65.png)
+    ![](./media/image64.png)
 
-1. Load and validate the environment variables from the shared .env file by running the second cell in the notebook.
+8. Load and validate the environment variables from the shared .env file by running the second cell in the notebook.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image66.png)
+    ![](./media/image65.png)
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image67.png)
+    ![](./media/image66.png)
 
-    >[!Note] If you encounter a ModuleNotFoundError for dotenv, install the required package by running **pip install python-dotenv**, and then re-run the cell.
+    **Note:** If you encounter a ModuleNotFoundError for dotenv, install the required package by running `pip install python-dotenv`, and then re-run the cell.
 
-1. Verify that you can connect to your Microsoft Foundry project using the SDK by running the 3^(rd) cell in the notebook.
+9. Verify that you can connect to your Microsoft Foundry project using the SDK by running **Validate Azure Connection** cell in the notebook.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image68.png)
+    ![](./media/image67.png)
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image69.png)
+    ![](./media/image68.png)
 
-    >[!Note] If you encounter a ModuleNotFoundError for Azure SDK modules, install the required packages by running **pip install azure-identity azure-ai-projects**, and then re-run the cell.
+    **Note:** If you encounter a ModuleNotFoundError for Azure SDK modules, install the required packages by running `pip install azure-identity azure-ai-projects`, and then re-run the cell.
 
-1. Run the cell under **Validate OpenAI Client** to verify that your OpenAI client is correctly configured and responding.
+10. Run the cell under **Validate OpenAI Client** to verify that your OpenAI client is correctly configured and responding.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image70.png)
+    ![](./media/image69.png)
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image71.png)
+    ![](./media/image70.png)
 
-1. Explore the Contoso Travel sample data by running the 5^(th), 6^(th), 7^(th) and 8^(th) cells in the notebook.
+11. Explore the Contoso Travel sample data by running the **Explore the Contoso Travel Sample Data** cells in the notebook.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image72.png)
+    ![](./media/image71.png)
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image73.png)
+    ![](./media/image72.png)
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image74.png)
+    ![](./media/image73.png)
 
-    >[!Note] If you encounter a ModuleNotFoundError for pandas, install it by running **pip install pandas**, and then re-run the cell.
+    **Note:** If you encounter a ModuleNotFoundError for pandas, install it by running `pip install pandas`, and then re-run the cell.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image75.png)
+    ![](./media/image74.png)
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image76.png)
+12. Run the cell under **Summary & Next Steps**.
 
+    ![](./media/image75.png)
 
 ### Task 3: Create Your First Prompt Agent
 
@@ -584,46 +478,45 @@ This task focuses on creating an AI agent programmatically using the Foundry SDK
 
 1. Navigate to the **labs/notebooks/1-prompt-agents/lab** folder and open the **lab-02-agent.ipynb** notebook to begin the environment setup lab.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image77.png)
+    ![](./media/image76.png)
 
-1. Click **Select Kernel**, then choose the **Python 3.12.13** environment to run the Lab 02 notebook.
+2. Click **Select Kernel**, then choose the **Python 3.12.16** environment to run the Lab 02 notebook.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image78.png)
+    ![](./media/image62.png)
 
-1. Load the environment variables and create the Azure AI Project client by running the first cell in the notebook.
+3. Load the environment variables and create the Azure AI Project client by running the first cell in the notebook.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image79.png)
+    ![](./media/image77.png)
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image80.png)
+    ![](./media/image78.png)
 
-1. To create the Concierge Agent, run the second cell in the notebook.
+4. To create the Concierge Agent, run the second cell in the notebook.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image81.png)
+    ![](./media/image79.png)
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image82.png)
+    ![](./media/image80.png)
 
-1. Run the cell under **Start a Conversation** to create a conversation and send your first query to the agent.
+5. Run the cell under **Start a Conversation** to create a conversation and send your first query to the agent.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image83.png)
+    ![](./media/image81.png)
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image84.png)
+    ![](./media/image82.png)
 
-1. Run the cell under **Multi-Turn Conversation** to send a follow-up query and observe how the agent maintains context across interactions.
+6. Run the cell under **Multi-Turn Conversation** to send a follow-up query and observe how the agent maintains context across interactions.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image85.png)
+    ![](./media/image83.png)
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image86.png)
+    ![](./media/image84.png)
 
-1. Run the cell under **Explore the Response Object** to inspect the structure and details of the agent’s response.
+7. Run the cell under **Explore the Response Object** to inspect the structure and details of the agent’s response.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image87.png)
+    ![](./media/image85.png)
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image88.png)
+    ![](./media/image86.png)
 
-1. Run the cell to delete the conversation and the agent version.
+8. Run the cell to delete the conversation and the agent version.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image89.png)
-
+    ![](./media/image87.png)
 
 ### Task 4: Add Function Tools to Your Travel Agent
 
@@ -631,58 +524,57 @@ In this task, you will enhance your agent by adding function tools that allow it
 
 1. Navigate to the **labs/notebooks/1-prompt-agents/lab** folder and open the **lab-03a-tools.ipynb** notebook to begin the environment setup lab.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image90.png)
+    ![](./media/image88.png)
 
-1. Click **Select Kernel**, then choose the **Python 3.12.13** environment to run the Lab 03a notebook.
+2. Click **Select Kernel**, then choose the **Python 3.12.16** environment to run the Lab 03a notebook.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image91.png)
+    ![](./media/image62.png)
 
-1. Load the environment variables and create the Azure AI Project client by running the first cell in the notebook.
+3. Load the environment variables and create the Azure AI Project client by running the first cell in the notebook.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image92.png)
+    ![](./media/image89.png)
 
-1. Run the cell under **Load the Travel Data** to load the CSV files into DataFrames and verify the data is successfully loaded.
+4. Run the cell under **Load the Travel Data** to load the CSV files into DataFrames and verify the data is successfully loaded.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image93.png)
+    ![](./media/image90.png)
 
-1. Run the cell under **Define Tool Functions** to create the functions that query travel data and return results in JSON format.
+5. Run the cell under **Define Tool Functions** to create the functions that query travel data and return results in JSON format.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image94.png)
+    ![](./media/image91.png)
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image95.png)
+    ![](./media/image92.png)
 
-1. Run the cell under **Register Function Tools** to define and register the tool schemas that the agent will use to call functions.
+6. Run the cell under **Register Function Tools** to define and register the tool schemas that the agent will use to call functions.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image96.png)
+    ![](./media/image93.png)
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image97.png)
+    ![](./media/image94.png)
 
-1. Run the cell under **Create the Enhanced Travel Agent** to define the agent instructions and create an agent with the registered function tools attached.
+7. Run the cell under **Create the Enhanced Travel Agent** to define the agent instructions and create an agent with the registered function tools attached.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image98.png)
+    ![](./media/image95.png)
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image99.png)
+    ![](./media/image96.png)
 
-1. Run the cell under **Test: Flight Search** to test the agent’s ability to call the **search_flights** tool and return relevant results.
+8. Run the cell under **Test: Flight Search** to test the agent’s ability to call the **search_flights** tool and return relevant results.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image100.png)
+    ![](./media/image97.png)
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image101.png)
+    ![](./media/image98.png)
 
-1. Run the cell under **Handle Function Call Responses** to execute the tool call, send the results back to the agent, and generate the final response.
+9. Run the cell under **Handle Function Call Responses** to execute the tool call, send the results back to the agent, and generate the final response.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image102.png)
+    ![](./media/image99.png)
 
-1. Run the cell under **Test: Hotel + Car Combo** to test a multi-step query where the agent calls multiple tools sequentially to provide combined results.
+10. Run the cell under **Test: Hotel + Car Combo** to test a multi-step query where the agent calls multiple tools sequentially to provide combined results.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image103.png)
+    ![](./media/image100.png)
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image104.png)
+    ![](./media/image101.png)
 
-1. Run the final cell to delete the conversation and agent resources.
+11. Run the final cell to delete the conversation and agent resources.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image105.png)
-
+    ![](./media/image102.png)
 
 ### Task 5: Build a Multi-Agent Travel Workflow
 
@@ -690,50 +582,53 @@ This task introduces the concept of multi-agent orchestration. You will create s
 
 1. Navigate to the **labs/notebooks/1-prompt-agents/lab** folder and open the **lab-03b-workflow.ipynb** notebook to begin the environment setup lab.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image106.png)
+    ![](./media/image103.png)
 
-1. Click **Select Kernel**, then choose the **Python 3.12.13** environment to run the Lab 03b notebook.
+2. Click **Select Kernel**, then choose the **Python 3.12.16** environment to run the Lab 03b notebook.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image107.png)
+    ![](./media/image62.png)
 
-1. Run the first cell to import required libraries and initialize the environment for workflow orchestration.
+3. Run the first cell to import required libraries and initialize the environment for workflow orchestration.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image108.png)
+    ![](./media/image104.png)
 
-1. Run the cell under **Create Specialist Agents** to create multiple domain-specific agents (flight, hotel, and car) along with a concierge agent that combines their results.
+    ![](./media/image105.png)
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image109.png)
+4. Run the cell under **Create Specialist Agents** to create multiple domain-specific agents (flight, hotel, and car) along with a concierge agent that combines their results.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image110.png)
+    ![](./media/image106.png)
 
-1. Run the cell under **Define the Workflow YAML** to create the YAML-based workflow that orchestrates interactions between the specialist agents and the concierge agent.
+    ![](./media/image107.png)
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image111.png)
+5. Run the cell under **Define the Workflow YAML** to create the YAML-based workflow that orchestrates interactions between the specialist agents and the concierge agent.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image112.png)
+    ![](./media/image108.png)
 
-1. Run the cell under **Create the Workflow Agent** to register the workflow in Microsoft Foundry and create the workflow agent.
+    ![](./media/image109.png)
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image113.png)
+6. Run the cell under **Create the Workflow Agent** to register the workflow in Microsoft Foundry and create the workflow agent.
 
-1. Run the cell under **Test: End-to-End Trip Planning** to execute the workflow and observe how it orchestrates multiple agents to generate a complete travel plan.
+    ![](./media/image110.png)
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image114.png)
+    ![](./media/image111.png)
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image115.png)
+7. Run the cell under **Test: End-to-End Trip Planning** to execute the workflow and observe how it orchestrates multiple agents to generate a complete travel plan.
 
-1. Run the cell under **Retrieve & Combine Agent Responses** to fetch the outputs from each specialist agent and combine them into a Unified response.
+    ![](./media/image112.png)
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image116.png)
+    ![](./media/image113.png)
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image117.png)
+8. Run the cell under **Retrieve & Combine Agent Responses** to fetch the outputs from each specialist agent and combine them into a unified response.
 
-1. Run the final cell to delete the conversation and agent resources.
+    ![](./media/image114.png)
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image118.png)
+    ![](./media/image115.png)
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image119.png)
+9. Run the final cell to delete the conversation and agent resources.
 
+    ![](./media/image116.png)
+
+    ![](./media/image117.png)
 
 ### Task 6: Trace Your Travel Agent
 
@@ -741,78 +636,83 @@ In this task, you will enable tracing and observability for your agent using tel
 
 1. Navigate to the **labs/notebooks/1-prompt-agents/lab** folder and open the **lab-04-tracing.ipynb** notebook to begin the environment setup lab.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image120.png)
+    ![](./media/image118.png)
 
-1. Click **Select Kernel**, then choose the **Python 3.12.13** environment to run the Lab 04 notebook.
+2. Click **Select Kernel**, then choose the **Python 3.12.16** environment to run the Lab 04 notebook.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image121.png)
+    ![](./media/image62.png)
 
-1. Run the cell under **Setup** to load environment variables and enable GenAI tracing for observability.
+3. Run the cell under **Setup** to load environment variables and enable GenAI tracing for observability.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image122.png)
+    ![](./media/image119.png)
 
-    >[!Note] If you encounter an error while installing opentelemetry-exporter-console, install only opentelemetry-api and opentelemetry-sdk using **pip install opentelemetry-api opentelemetry-sdk**, as the Console exporter is included in the SDK package.
+    **Note:** If you encounter an error while installing opentelemetry-exporter-console, install only opentelemetry-api and opentelemetry-sdk using `pip install opentelemetry-api opentelemetry-sdk`, as the Console exporter is included in the SDK package.
 
-1. Run the cell to configure **OpenTelemetry tracing** and enable tracking of Azure SDK calls for observability.
+4. Run the cell to configure **OpenTelemetry tracing** and enable tracking of Azure SDK calls for observability.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image123.png)
+    ![](./media/image120.png)
 
-1. Run the cell to connect to your Microsoft Foundry project and initialize the OpenAI client with tracing enabled.
+5. Run the cell to connect to your Microsoft Foundry project and initialize the OpenAI client with tracing enabled.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image124.png)
+    ![](./media/image121.png)
 
-1. Run the cell under **Create and Trace a Travel Agent** to create a traced agent and enable observability for its operations.
+    ![](./media/image122.png)
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image125.png)
+6. Run the cell under **Create and Trace a Travel Agent** to create a traced agent and enable observability for its operations.
 
-1. Run the cell under **Run a Traced Travel Query** to check the console output below — OpenTelemetry spans appear for each operation.
+    ![](./media/image123.png)
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image126.png)
+    ![](./media/image124.png)
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image127.png)
+7. Run the cell under **Run a Traced Travel Query** to check the console output below — OpenTelemetry spans appear for each operation.
 
-1. Run the cell under **Configure Azure Monitor Tracing** to enable Application Insights integration and send traces to Azure Monitor for observability.
+    ![](./media/image125.png)
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image128.png)
+    ![](./media/image126.png)
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image129.png)
+8. Run the cell under **Configure Azure Monitor Tracing** to enable Application Insights integration and send traces to Azure Monitor for observability.
 
-    >[!Note] If you face any error, add a code block, run this code and restart the kernel:
+    ![](./media/image127.png)
 
-    +++%pip install -U azure-monitor-opentelemetry+++
+    ![](./media/image128.png)
 
-1. Run the cell under **Run a Traced Travel Query (Azure Monitor)** to execute a query and generate traces that can be viewed in Azure Monitor.
+    **Note:** If you get an error, add a code cell, run the following command and restart the kernel:
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image130.png)
+    ```text
+    %pip install -U azure-monitor-opentelemetry
+    ```
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image131.png)
+9. Run the cell under **Run a Traced Travel Query (Azure Monitor)** to execute a query and generate traces that can be viewed in Azure Monitor.
 
-1. Back in the Foundry portal select **Agents**, then click on the **contoso-travel-traced** agent to view its details and traces.
+    ![](./media/image129.png)
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image132.png)
+    ![](./media/image130.png)
 
-1. Click on the **Tracing** tab for your agent. You should see your traces listed with the span names that were defined.
+10. Back in the Foundry portal select **Agents** from **Build**, then click on the **contoso-travel-traced** agent to view its details and traces.
 
-1. Click on a trace to see the full span tree.
+    ![](./media/image131.png)
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image133.png)
+11. Click on the **Tracing** tab for your agent. You should see your traces listed with the span names that were defined.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image134.png)
+12. Click on a trace to see the full span tree.
 
-    >[!Note] Traces may take longer to appear, please proceed with the next step.
+    ![](./media/image132.png)
 
-1. Return to your Codespace to continue the lab.
+    ![](./media/image133.png)
 
-1. Run the cell under **Custom Span Attributes** to add custom metadata to traces for improved filtering and analysis in Azure Monitor.
+    **Note:** Traces may take longer to appear, please proceed with the next step.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image135.png)
+13. Return to your Codespace to continue the lab.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image136.png)
+14. Run the cell under **Custom Span Attributes** to add custom metadata to traces for improved filtering and analysis in Azure Monitor.
 
-1. Run the final cell to delete the conversation and agent resources.
+    ![](./media/image134.png)
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image137.png)
+    ![](./media/image135.png)
 
+15. Run the final cell to delete the conversation and agent resources.
+
+    ![](./media/image136.png)
 
 ### Task 7: Evaluate Your Travel Agent
 
@@ -820,100 +720,99 @@ This task focuses on evaluating your agent’s performance using structured eval
 
 1. Navigate to the **labs/notebooks/1-prompt-agents/lab** folder and open the **lab-05-evaluation.ipynb** notebook to begin the environment setup lab.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image138.png)
+    ![](./media/image137.png)
 
-1. Click **Select Kernel**, then choose the **Python 3.12.13** environment to run the Lab 05 notebook.
+2. Click **Select Kernel**, then choose the **Python 3.12.16** environment to run the Lab 05 notebook.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image139.png)
+    ![](./media/image62.png)
 
-1. Run the cell under **Setup** to connect to Microsoft Foundry and initialize the evaluation client.
+3. Run the cell under **Setup** to connect to Microsoft Foundry and initialize the evaluation client.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image140.png)
+    ![](./media/image138.png)
 
-1. Run the cell under **Create the Travel Agent for Evaluation** to create a versioned agent that will be used for evaluation.
+4. Run the cell under **Create the Travel Agent for Evaluation** to create a versioned agent that will be used for evaluation.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image141.png)
+    ![](./media/image139.png)
 
-1. Run the cell under **Prepare Evaluation Data** to load and review the sample evaluation queries from the dataset.
+5. Run the cell under **Prepare Evaluation Data** to load and review the sample evaluation queries from the dataset.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image142.png)
+    ![](./media/image140.png)
 
-1. Run the cell under **Define Quality Evaluators** to configure evaluation criteria such as fluency, coherence, and task adherence.
+6. Run the cell under **Define Quality Evaluators** to configure evaluation criteria such as fluency, coherence, and task adherence.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image143.png)
+    ![](./media/image141.png)
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image144.png)
+    ![](./media/image142.png)
 
-1. Run the cell under **Run the Quality Evaluation** to submit queries to the agent and evaluate the responses against the defined criteria.
+7. Run the cell under **Run the Quality Evaluation** to submit queries to the agent and evaluate the responses against the defined criteria.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image145.png)
+    ![](./media/image143.png)
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image146.png)
+    ![](./media/image144.png)
 
-1. Run the cell under **Interpret Quality Results** to review evaluation scores and analyze how the agent performed across different criteria.
+8. Run the cell under **Interpret Quality Results** to review evaluation scores and analyze how the agent performed across different criteria.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image147.png)
+    ![](./media/image145.png)
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image148.png)
+    ![](./media/image146.png)
 
-1. Run the cell under **Define Safety Evaluators** to configure safety checks such as violence, hate, and self-harm detection for agent responses.
+9. Run the cell under **Define Safety Evaluators** to configure safety checks such as violence, hate, and self-harm detection for agent responses.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image149.png)
+    ![](./media/image147.png)
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image150.png)
+    ![](./media/image148.png)
 
-1. Run the cell under **Run the Safety Evaluation** to test the agent against sensitive scenarios and evaluate its safety handling.
+10. Run the cell under **Run the Safety Evaluation** to test the agent against sensitive scenarios and evaluate its safety handling.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image151.png)
+    ![](./media/image149.png)
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image152.png)
+    ![](./media/image150.png)
 
-1. Run the cell under **Interpret Safety Results** to review safety evaluation scores and analyze how the agent handled sensitive scenarios.
+11. Run the cell under **Interpret Safety Results** to review safety evaluation scores and analyze how the agent handled sensitive scenarios.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image153.png)
+    ![](./media/image151.png)
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image154.png)
+    ![](./media/image152.png)
 
-1. Run the cell to define the **Agentic Evaluation schema and criteria**, including context and ground truth for advanced evaluation.
+12. Run the cell to define the **Agentic Evaluation schema and criteria**, including context and ground truth for advanced evaluation.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image155.png)
+    ![](./media/image153.png)
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image156.png)
+    ![](./media/image154.png)
 
-1. Run the cell under **Run the Agentic Evaluation** to evaluate the agent using context and ground truth for more advanced assessment.
+13. Run the cell under **Run the Agentic Evaluation** to evaluate the agent using context and ground truth for more advanced assessment.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image157.png)
+    ![](./media/image155.png)
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image158.png)
+    ![](./media/image156.png)
 
-1. Run the cell under **Interpret Agentic Results** to review agentic evaluation scores such as intent resolution, groundedness, and relevance.
+14. Run the cell under **Interpret Agentic Results** to review agentic evaluation scores such as intent resolution, groundedness, and relevance.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image159.png)
+    ![](./media/image157.png)
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image160.png)
+    ![](./media/image158.png)
 
-1. Back in the Foundry portal, select **Agents**, then click on the **contoso-travel-eval** agent to view its details and evaluation results.
+15. Back in the Foundry portal, select **Agents**, then click on the **contoso-travel-eval** agent to view its details and evaluation results.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image161.png)
+    ![](./media/image159.png)
 
-1. Click on the **Evaluations** tab from the left navigation pane.
+16. Click on the **Evaluations** tab from the left navigation pane.
 
-1. If prompted with Do you want to save your agent?, click on **Save**.
+17. If prompted with Do you want to save your agent?, click on **Save**.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image162.png)
+    ![](./media/image160.png)
 
-1. You should see the Quality, Safety, and Agentic evaluation runs listed.
+18. You should see the Quality, Safety, and Agentic evaluation runs listed.
 
-1. Select **Contoso Travel-Safety Evaluation**.
+19. Select **Contoso Travel-Safety Evaluation**.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image163.png)
+    ![](./media/image161.png)
 
-1. Return to your Codespace to continue the lab.
+20. Return to your Codespace to continue the lab.
 
-1. Run the final cell to delete the conversation and agent resources.
+21. Run the final cell to delete the conversation and agent resources.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image164.png)
-
+    ![](./media/image162.png)
 
 ### Task 8: Red-Team Your Travel Agent
 
@@ -921,61 +820,87 @@ In this task, you will conduct advanced red teaming to test your agent against p
 
 1. Navigate to the **labs/notebooks/1-prompt-agents/lab** folder and open the **lab-06-redteam.ipynb** notebook to begin the environment setup lab.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image165.png)
+    ![](./media/image163.png)
 
-1. Click **Select Kernel**, then choose the **Python 3.12.13** environment to run the Lab 06 notebook.
+2. Click **Select Kernel**, then choose the **Python 3.12.16** environment to run the Lab 06 notebook.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image166.png)
+    ![](./media/image62.png)
 
-1. Run the cell under **Setup** to connect to Microsoft Foundry and initialize the red teaming environment.
+3. Run the cell under **Setup** to connect to Microsoft Foundry and initialize the red teaming environment.
 
-1. Run the cell under **Create the Travel Agent and Red Team** to create a versioned agent and set up a red team evaluation for safety testing.
+    ![](./media/image164.png)
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image167.png)
+4. Run the cell under **Create the Travel Agent and Red Team** to create a versioned agent and set up a red team evaluation for safety testing.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image168.png)
+    ![](./media/image165.png)
 
-1. Run the cell under **Create an Evaluation Taxonomy** to define the agent target and generate a taxonomy for prohibited actions used in red teaming.
+    ![](./media/image166.png)
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image169.png)
+5. Run the cell under **Create an Evaluation Taxonomy** to define the agent target and generate a taxonomy for prohibited actions used in red teaming.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image170.png)
+    ![](./media/image167.png)
 
-    >[!Note] If you encounter the error missing 1 required positional argument: 'taxonomy', update the code by replacing body= with taxonomy= in the create() method. Then re-run the step.
+    ![](./media/image168.png)
 
-1. Run the cell under **Create a Red Team Run** to initiate a red teaming evaluation with defined attack strategies and multi-turn scenarios.
+    **Note:** If you encounter the error `missing 1 required positional argument: 'taxonomy'`, update the code by replacing `body=` with `taxonomy=` in the `create()` method. Then re-run the step.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image171.png)
+    ```python
+    # Define the agent target for taxonomy generation
+    target = AzureAIAgentTarget(
+        name=agent.name,
+        version=agent.version,
+    )
 
-1. Run the cell to **monitor the red team run status**, polling until the evaluation is completed.
+    # Create taxonomy for prohibited actions risk category
+    taxonomy = project_client.beta.evaluation_taxonomies.create(
+        name=agent.name,
+        taxonomy=EvaluationTaxonomy(
+            description="Taxonomy for Contoso Travel red teaming run",
+            taxonomy_input=AgentTaxonomyInput(
+                risk_categories=[RiskCategory.PROHIBITED_ACTIONS],
+                target=target,
+            ),
+        ),
+    )
+    taxonomy_file_id = taxonomy.id
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image172.png)
+    print(f"✅ Evaluation taxonomy created")
+    print(f"   Taxonomy ID: {taxonomy_file_id}")
+    print(f"   Risk categories: Prohibited Actions")
+    ```
 
-1. Run the cell under **Review Results** to fetch the output items from the completed run and save them for analysis
+6. Run the cell under **Create a Red Team Run** to initiate a red teaming evaluation with defined attack strategies and multi-turn scenarios.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image173.png)
+    ![](./media/image169.png)
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image174.png)
+7. Run the cell to **monitor the red team run status**, polling until the evaluation is completed.
 
-1. Back in the Foundry portal, navigate to the **contoso-travel-redteam** agent.
+    ![](./media/image170.png)
 
-1. Navigate to **Evaluations** → select the red team evaluation.
+8. Run the cell under **Review Results** to fetch the output items from the completed run and save them for analysis
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image175.png)
+    ![](./media/image171.png)
 
-    >[!Note] If prompted with Do you want to save your agent?, click on **Save**.
+    ![](./media/image172.png)
 
-1. Review individual attack attempts, agent responses, and evaluator scores.
+9. Back in the Foundry portal, navigate to the **contoso-travel-redteam** agent.
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image176.png)
+10. Navigate to **Evaluations** → select the red team evaluation.
 
-1. Run the final cell to delete the conversation and agent resources.
+    ![](./media/image173.png)
 
-    ![](https://raw.githubusercontent.com/technofocus-pte/accagntcaifrntr/refs/heads/main/Spectra-cloudslice/Labguides/Usecase%2007/media/image177.png)
+    **Note:** If prompted with Do you want to save your agent?, click on **Save**.
 
+11. Review individual attack attempts, agent responses, and evaluator scores.
+
+    ![](./media/image174.png)
+
+12. Run the final cell to delete the conversation and agent resources.
+
+    ![](./media/image175.png)
 
 ## Summary
 
 This scenario demonstrates how to design, deploy, and manage AI agents using a centralized governance approach with Microsoft Foundry Control Plane. You began by setting up a Foundry project and creating a travel assistant agent, then enabled observability using Azure Application Insights to capture traces and monitor agent behavior. Through hands-on tasks, you explored how to test and refine agent responses, apply evaluation frameworks to measure quality and safety, and perform red teaming to identify potential risks.
 
-In the later stages, you adopted a code-first approach using GitHub Codespaces to build advanced capabilities such as tool integration,multi-agent workflows, and end-to-end orchestration. You also enabled tracing and telemetry to gain deep insights into agent execution and used structured evaluations to assess performance across multiple dimensions. Overall, this scenario highlights how centralized governance, observability, and evaluation can be combined to build reliable, scalable, and secure AI agent solutions ready for real-world deployment.
+In the later stages, you adopted a code-first approach using GitHub Codespaces to build advanced capabilities such as tool integration, multi-agent workflows, and end-to-end orchestration. You also enabled tracing and telemetry to gain deep insights into agent execution and used structured evaluations to assess performance across multiple dimensions. Overall, this scenario highlights how centralized governance, observability, and evaluation can be combined to build reliable, scalable, and secure AI agent solutions ready for real-world deployment.
