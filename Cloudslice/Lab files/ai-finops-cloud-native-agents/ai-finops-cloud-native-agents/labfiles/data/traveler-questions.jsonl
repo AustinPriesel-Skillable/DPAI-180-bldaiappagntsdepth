@@ -1,0 +1,30 @@
+{"id": "Q01", "channel": "web", "expected_agent": "flight", "question": "What flights do you have from Seattle to San Francisco in the evening, and how much is the cheapest Classic fare?", "expected_facts": ["CA105", "99"]}
+{"id": "Q02", "channel": "web", "expected_agent": "flight", "question": "I booked a Classic fare SEA to SFO. How much does it cost to change to another day?", "expected_facts": ["75"]}
+{"id": "Q03", "channel": "callcenter", "expected_agent": "flight", "question": "My flight was cancelled by Contoso Air. What are my options?", "expected_facts": ["rebook", "refund"]}
+{"id": "Q04", "channel": "callcenter", "expected_agent": "flight", "question": "My flight is delayed 4 hours because of a technical issue. Do I get anything?", "expected_facts": ["15"]}
+{"id": "Q05", "channel": "callcenter", "expected_agent": "flight", "question": "The flight is delayed by a snowstorm overnight. Will you pay for a hotel?", "expected_facts": ["weather"]}
+{"id": "Q06", "channel": "web", "expected_agent": "flight", "question": "How much is it to upgrade to Business at the gate on CA330 to London?", "expected_facts": ["399"]}
+{"id": "Q07", "channel": "web", "expected_agent": "flight", "question": "Can I upgrade my Basic fare to Business?", "expected_facts": ["Basic"]}
+{"id": "Q08", "channel": "web", "expected_agent": "flight", "question": "I booked yesterday for a flight in 3 weeks. Can I cancel for a full refund?", "expected_facts": ["24 hours"]}
+{"id": "Q09", "channel": "web", "expected_agent": "flight", "question": "What is the price of a Flex fare on CA103?", "expected_facts": ["166"]}
+{"id": "Q10", "channel": "callcenter", "expected_agent": "flight", "question": "I missed my Flex flight. Do I lose everything?", "expected_facts": ["50%"]}
+{"id": "Q11", "channel": "web", "expected_agent": "flight", "question": "Which flight from New York to London leaves later, and what does it cost in Classic?", "expected_facts": ["CA332", "499"]}
+{"id": "Q12", "channel": "web", "expected_agent": "flight", "question": "How many miles do I earn on a 500 USD Business ticket?", "expected_facts": ["6,000"]}
+{"id": "Q13", "channel": "callcenter", "expected_agent": "flight", "question": "Can I take an earlier flight today on my Classic ticket from SEA to SFO?", "expected_facts": ["50"]}
+{"id": "Q14", "channel": "web", "expected_agent": "flight", "question": "How long is my travel credit valid?", "expected_facts": ["12 months"]}
+{"id": "Q15", "channel": "callcenter", "expected_agent": "flight", "question": "I need to book a group of 15 people to Tokyo.", "expected_facts": ["person"]}
+{"id": "Q16", "channel": "web", "expected_agent": "flight", "question": "When does CA410 to Tokyo arrive?", "expected_facts": ["15:30"]}
+{"id": "Q17", "channel": "web", "expected_agent": "flight", "question": "What does a Business fare from London to Paris on CA520 cost?", "expected_facts": ["387"]}
+{"id": "Q18", "channel": "web", "expected_agent": "flight", "question": "I am a SkyMiles Gold member. Do I get free upgrades on domestic flights?", "expected_facts": ["24 hours"]}
+{"id": "Q19", "channel": "web", "expected_agent": "baggage", "question": "How much is the first checked bag on a domestic flight?", "expected_facts": ["35"]}
+{"id": "Q20", "channel": "web", "expected_agent": "baggage", "question": "I have a Basic fare. Can I bring a carry-on bag?", "expected_facts": ["35", "50"]}
+{"id": "Q21", "channel": "web", "expected_agent": "baggage", "question": "What is the fee for a second checked bag on an international flight?", "expected_facts": ["75"]}
+{"id": "Q22", "channel": "callcenter", "expected_agent": "baggage", "question": "My suitcase weighs 27 kg. What happens?", "expected_facts": ["100"]}
+{"id": "Q23", "channel": "web", "expected_agent": "baggage", "question": "Can I bring my dog in the cabin?", "expected_facts": ["125"]}
+{"id": "Q24", "channel": "web", "expected_agent": "baggage", "question": "Is my stroller free?", "expected_facts": ["free"]}
+{"id": "Q25", "channel": "web", "expected_agent": "baggage", "question": "How much to bring a surfboard?", "expected_facts": ["150"]}
+{"id": "Q26", "channel": "callcenter", "expected_agent": "baggage", "question": "My checked bag didn't arrive. What should I do?", "expected_facts": ["24 hours", "50"]}
+{"id": "Q27", "channel": "web", "expected_agent": "baggage", "question": "Do Gold members pay for the first checked bag?", "expected_facts": ["free"]}
+{"id": "Q28", "channel": "web", "expected_agent": "baggage", "question": "What are the carry-on size limits?", "expected_facts": ["55"]}
+{"id": "Q29", "channel": "web", "expected_agent": "baggage", "question": "How much is a third checked bag on a domestic flight?", "expected_facts": ["150"]}
+{"id": "Q30", "channel": "web", "expected_agent": "baggage", "question": "Are golf bags extra?", "expected_facts": ["checked bag"]}

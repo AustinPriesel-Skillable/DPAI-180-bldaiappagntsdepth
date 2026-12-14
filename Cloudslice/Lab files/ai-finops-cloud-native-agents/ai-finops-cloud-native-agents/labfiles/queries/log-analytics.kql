@@ -1,0 +1,38 @@
+// ============================================================
+// SkyAssist - Log Analytics queries (AI FinOps for agents lab)
+// Run these in the Log Analytics workspace of the Container Apps environment.
+// ============================================================
+
+// 1. How much data did each table ingest today? Log Analytics bills per GB ingested.
+Usage
+| where TimeGenerated > startofday(now())
+| where IsBillable == true
+| summarize IngestedMB = round(sum(Quantity), 2) by DataType
+| order by IngestedMB desc
+
+// 2. SkyAssist console logs per log level (DEBUG logs hold full prompts and answers).
+//    If your workspace uses the classic table, replace ContainerAppConsoleLogs with
+//    ContainerAppConsoleLogs_CL and Log with Log_s.
+ContainerAppConsoleLogs_CL
+| where TimeGenerated > ago(6h)
+| where ContainerAppName_s == "skyassist"
+| extend Level = extract(@"\s(DEBUG|INFO|WARNING|ERROR)\s", 1, Log_s)
+| summarize Lines = count(), KB = round(sum(strlen(Log_s)) / 1024.0, 1) by Level
+
+// 3. Unit economics from the app's own chat events.
+ContainerAppConsoleLogs_CL
+| where TimeGenerated > ago(6h)
+| where ContainerAppName_s == "skyassist" and Log_s has '"event": "chat"'
+| extend e = parse_json(extract(@"(\{.*\})", 1, Log_s))
+| extend Agent = tostring(e.agent), Model = tostring(e.model),
+         InTok = toint(e.usage.input), OutTok = toint(e.usage.output),
+         Resolved = tobool(e.resolved), Blocked = tobool(e.budget_blocked), Channel = tostring(e.channel)
+| summarize Conversations = count(), Resolved = countif(Resolved), Blocked = countif(Blocked),
+            AvgInput = avg(InTok), AvgOutput = avg(OutTok) by Agent, Model, Channel
+| order by Agent asc
+
+// 4. Conversations blocked by a Foundry cost control.
+ContainerAppConsoleLogs_CL
+| where TimeGenerated > ago(6h)
+| where ContainerAppName_s == "skyassist" and Log_s has "BUDGET_BLOCKED"
+| project TimeGenerated, Log_s

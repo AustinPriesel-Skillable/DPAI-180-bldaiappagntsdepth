@@ -1,0 +1,9 @@
+// Azure Resource Graph query - resources in the lab resource group that are missing
+// the cost allocation tags. Run it in the Azure portal: search for "Resource Graph Explorer".
+// Replace <resource-group> with your resource group name.
+resources
+| where resourceGroup =~ '<resource-group>'
+| extend app = tostring(tags['app']), costCenter = tostring(tags['cost-center']), owner = tostring(tags['owner'])
+| where isempty(app) or isempty(costCenter) or isempty(owner)
+| project name, type, location, app, costCenter, owner
+| order by type asc
