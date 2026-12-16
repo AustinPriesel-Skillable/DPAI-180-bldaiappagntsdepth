@@ -38,15 +38,15 @@ After completing this workshop, you will be able to:
 
 1. Open a browser and login to Azure portal at +++https://portal.azure.com/+++ with your credentials.
 
-    - Username - `@lab.CloudPortalCredential(User1).Username`
-    - Password - `@lab.CloudPortalCredential(User1).AccessToken`
+    - Username: `@lab.CloudPortalCredential(User1).Username`
+    - Password: `@lab.CloudPortalCredential(User1).AccessToken`
 
 
 1. In the Azure portal, select the *Cloud Shell* icon from the top navigation bar to open Azure Cloud Shell and run commands directly from the browser.
 
     ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2001-Updated%20guide/media/image1.png)
 
-1. In the Welcome to Azure Cloud Shell dialog, select Bash to launch a Bash session and begin running Azure CLI commands in Cloud Shell.
+1. In the Welcome to Azure Cloud Shell dialog, select Bash to launch a Bash session.
 
     ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2001-Updated%20guide/media/image2.png)
 
@@ -54,7 +54,7 @@ After completing this workshop, you will be able to:
 
     ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2001-Updated%20guide/media/image3.png)
 
-1. In Azure Cloud Shell, run the az login --use-device-code command. Then, open the displayed URL (https://login.microsoftonline.com/device) in a web browser, enter the **device code** shown in the terminal, and complete the **sign-in** process using your Azure account.
+1. In Azure Cloud Shell, run the az login --use-device-code command. Then, open the displayed URL (`https://login.microsoftonline.com/device`) in a web browser, enter the **device code** shown in the terminal, and complete the **sign-in** process using your Azure account.
 
     `az login --use-device-code`
 
@@ -78,7 +78,7 @@ After completing this workshop, you will be able to:
 
     ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2001-Updated%20guide/media/image9.png)
 
-1. In Azure Cloud Shell, run the az feature register --namespace Microsoft.ContainerService --name AzureMonitorAppMonitoringPreview command, and then verify that the registration completes successfully by confirming that the feature state is displayed as *Registered* in the command output.
+1. In Azure Cloud Shell, run the *az feature register --namespace Microsoft.ContainerService --name AzureMonitorAppMonitoringPreview* command, and then verify that the registration completes successfully by confirming that the feature state is displayed as *Registered* in the command output.
 
     `az feature register --namespace Microsoft.ContainerService --name AzureMonitorAppMonitoringPreview`
 
@@ -86,12 +86,11 @@ After completing this workshop, you will be able to:
 
 1. Register resource providers.
 
-    ```bash
-    az provider register --namespace Microsoft.DevHub
-    az provider register --namespace Microsoft.Insights
-    az provider register --namespace Microsoft.PolicyInsights
-    az provider register --namespace Microsoft.ServiceLinker
-    ```
+    `az provider register --namespace Microsoft.DevHub`
+    `az provider register --namespace Microsoft.Insights`
+    `az provider register --namespace Microsoft.PolicyInsights`
+    `az provider register --namespace Microsoft.ServiceLinker`
+    
 
     ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2001-Updated%20guide/media/image11.png)
 
@@ -119,7 +118,7 @@ This lab uses the resource group that is already provided in your lab environmen
 
     ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2001-Updated%20guide/media/image12.png)
 
-    >[!Note] The output should show the resource group name and its region (for example, RG_NAME=ResourceGroup1 LOCATION=centralus). If LOCATION is empty, check that RG_NAME matches the resource group name exactly.
+    >[!Note] The output should show the resource group name and its region (for example, RG_NAME=@lab.CloudResourceGroup(ResourceGroup1).Name LOCATION=@lab.CloudResourceGroup(ResourceGroup1).Location). If LOCATION is empty, check that RG_NAME matches the resource group name exactly.
 
 
 ### Task 3: Get your user object ID
@@ -149,7 +148,7 @@ This lab uses the resource group that is already provided in your lab environmen
     cat ~/aks-lab.env
     ```
 
-    >[!Tip] Cloud Shell clears your variables when it restarts or times out. If that happens at any point in this lab, run **source ~/aks-lab.env** to load RG_NAME, LOCATION and USER_ID again.
+    >[!Tip] Cloud Shell clears your variables when it restarts or times out. If that happens at any point in this lab, run `source ~/aks-lab.env` to load RG_NAME, LOCATION and USER_ID again.
 
 
 ### Task 4: Deploy the resources
