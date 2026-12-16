@@ -696,19 +696,19 @@ In this task, you add a GitHub Actions workflow and the Kubernetes manifests to 
 
 ### Troubleshooting the workflow
 
-    To see the error from the latest run, run the following command in **~/contoso-air**:
+1. To see the error from the latest run, run the following command in **~/contoso-air**:
 
     `gh run view $(gh run list --workflow aks-deploy.yaml --limit 1 --json databaseId --jq '.[0].databaseId') --log-failed | tail -40`
 
-    | Error | Fix |
-    |---|---|
-    | AADSTS70021: No matching federated identity record found | Repeat Task 2, step 4, and then rerun the failed jobs with **gh run rerun --failed**. |
-    | AuthorizationFailed or Forbidden | Role assignments can take up to 5 minutes to apply. Wait, and then run **gh run rerun --failed**. |
-    | error: the path "manifests/*{file}*.yaml" does not exist | The file was not committed. Create it again (Task 4, steps 2–3), and then run **git add manifests && git commit -m "Add missing manifest" && git push** on the main branch. |
-    | namespaces "dev" not found | Run **kubectl create namespace dev**, and then run **gh run rerun --failed**. |
-    | error when retrieving current configuration … resource name may not be empty | The **configmap.yaml** or **service.yaml** file lost its indentation. Create both files again with the blocks in Task 4, step 3, check them with the dry run, and then run **git add manifests && git commit -m "Fix ConfigMap and Service manifests" && git push** on the main branch. The push starts a new run. |
-    | Re-run jobs fails again with the same error | A re-run uses the files of the original commit. Fix the file, commit it and push to main. Follow the new run, not the old one, in the Actions tab. |
-    | found no in progress runs to watch | The workflow hadn’t started yet. Wait 20 seconds and run the gh run watch command again, or follow the run in the Actions tab. |
+| Error | Fix |
+|---|---|
+| AADSTS70021: No matching federated identity record found | Repeat Task 2, step 4, and then rerun the failed jobs with **gh run rerun --failed**. |
+| AuthorizationFailed or Forbidden | Role assignments can take up to 5 minutes to apply. Wait, and then run **gh run rerun --failed**. |
+| error: the path "manifests/*{file}*.yaml" does not exist | The file was not committed. Create it again (Task 4, steps 2–3), and then run **git add manifests && git commit -m "Add missing manifest" && git push** on the main branch. |
+| namespaces "dev" not found | Run **kubectl create namespace dev**, and then run **gh run rerun --failed**. |
+| error when retrieving current configuration … resource name may not be empty | The **configmap.yaml** or **service.yaml** file lost its indentation. Create both files again with the blocks in Task 4, step 3, check them with the dry run, and then run **git add manifests && git commit -m "Fix ConfigMap and Service manifests" && git push** on the main branch. The push starts a new run. |
+| Re-run jobs fails again with the same error | A re-run uses the files of the original commit. Fix the file, commit it and push to main. Follow the new run, not the old one, in the Actions tab. |
+| found no in progress runs to watch | The workflow hadn’t started yet. Wait 20 seconds and run the gh run watch command again, or follow the run in the Actions tab. |
 
 ### Task 6: Verify the Application Deployment in the dev namespace
 
