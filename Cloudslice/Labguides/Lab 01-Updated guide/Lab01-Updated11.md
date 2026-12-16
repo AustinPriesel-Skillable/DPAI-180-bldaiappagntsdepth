@@ -798,7 +798,7 @@ A ConfigMap is a Kubernetes resource that stores non-confidential configuration 
     ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2001-Updated%20guide/media/image91.png)
 
 
-1. In the **Authentication** tab, select the **Workload Identity** option and expand the **Advanced** section
+1. In the **Authentication** tab, select the **Workload Identity** option, select **myidentity....** user assigned managed identity and expand the **Advanced** section
 
     ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2001-Updated%20guide/media/image92.png)
 
