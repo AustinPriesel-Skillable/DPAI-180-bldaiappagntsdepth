@@ -248,7 +248,7 @@ To keep focus on AKS-specific features, this workshop requires several Azure res
 
     `gh repo set-default`
 
-1. When prompted, select your fork of the repository and select **Enter**. Do not select the original **Azure-Samples/contoso-air** repository.
+1. When prompted, select your **fork** of the repository and select **Enter**. **Do not** select the original *Azure-Samples/contoso-air* repository.
 
     ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2001-Updated%20guide/media/image31.png)
 
@@ -268,7 +268,7 @@ To keep focus on AKS-specific features, this workshop requires several Azure res
 
 1. GitHub now identifies your repository using numeric repository IDs. In the command output, note and save the **repository ID values**, as they will be required for configuration and deployment tasks later in this lab.
 
-    `gh api repos/<your-user>/contoso-air --jq '"Owner ID: (.owner.id)   Repo ID: (.id)"'`
+    `gh api repos/<your-user>/contoso-air --jq '"Owner ID: \(.owner.id)   Repo ID: \(.id)"'`
 
     ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2001-Updated%20guide/media/image33.png)
 
