@@ -40,17 +40,17 @@ The ARM template deploys the following resources (plus dependencies such as disk
 | asclab-linux | Virtual machine | Linux Server |
 | asclab-as | Availability set | Availability set for the two VMs |
 | asclab-aks | Kubernetes service | Testing container services capabilities |
-| asclab-app-[uniquestring] | App Service | Web app and function app scenarios |
-| asclab-sql-[uniquestring] | SQL server | Hosts the sample database |
+| asclab-app-@lab.LabInstance.Id | App Service | Web app and function app scenarios |
+| asclab-sql-@lab.LabInstance.Id | SQL server | Hosts the sample database |
 | asclab-db | SQL database | Sample database based on the AdventureWorks template |
-| asclab-kv-[uniquestring] | Key vault | Key Vault recommendations and security alerts |
-| asclab-fa-[uniquestring] | Function App | Built-in and custom security recommendations |
-| asclab-la-[uniquestring] | Log Analytics workspace | Data collection, analysis, and continuous export |
+| asclab-kv-@lab.LabInstance.Id | Key vault | Key Vault recommendations and security alerts |
+| asclab-fa-@lab.LabInstance.Id | Function App | Built-in and custom security recommendations |
+| asclab-la-@lab.LabInstance.Id | Log Analytics workspace | Data collection, analysis, and continuous export |
 | asclab-nsg | Network security group | Just-in-Time access and network recommendations |
 | asclab-splan | App Service plan | App Service related recommendations |
 | asclab-vnet | Virtual network | Default virtual network for the VMs |
-| asclabcr[uniquestring] | Container registry | Container image vulnerability assessment |
-| asclabsa[uniquestring] | Storage account | Storage related recommendations |
+| asclabcr@lab.labinstance.id | Container registry | Container image vulnerability assessment |
+| asclabsa@lab.labinstance.id | Storage account | Storage related recommendations |
 
 In later exercises you also create a **SQL Server VM (myVM)** and a **Microsoft Foundry** resource with a **gpt-5-mini** model deployment.
 
@@ -86,9 +86,9 @@ In this exercise, you deploy the sample Azure environment that you protect with 
 
     ```bash
     #!/usr/bin/env bash
-    # Usage: ./check-quota.sh [resource-group]   (defaults to AgenticAI)
+    # Usage: ./check-quota.sh [resource-group]   (defaults to ResourceGroup1)
 
-    RG="${1:-AgenticAI}"
+    RG="${1:-ResourceGroup1}"
 
     # Validation needs an existing resource group
     if ! az group show -n "$RG" -o none 2>/dev/null; then
@@ -157,7 +157,7 @@ In this exercise, you deploy the sample Azure environment that you protect with 
 
 1. Review the output. Each region is listed with the plan sizes that are available there. For example:
 
-    `REGION           SKUs AVAILABLE centralus        no quota southcentralus   B1 B2 B3 ... japaneast        no quota koreacentral     B1 B2 B3`
+    >**REGION           SKUs AVAILABLE centralus        no quota southcentralus   B1 B2 B3 ... japaneast        no quota koreacentral     B1 B2 B3**
 
     >[!Note] Choose the region where the web app quota is available to create the new resource group for deploying the custom template.
 
@@ -167,7 +167,7 @@ In this exercise, you deploy the sample Azure environment that you protect with 
 
     +++https://experienceazure.blob.core.windows.net/templates/gps-sandbox/build-cloud-native-ai-apps-and-agents/Day-03/custom-deployment.json+++
 
-1. In the Azure portal, in the search bar at the top, type **Deploy a custom template (1)**, and then select **Deploy a custom template (2)** from the Services list.
+1. In the Azure portal, in the search bar at the top, type **Deploy a custom template**, and then select **Deploy a custom template** from the Services list.
 
     ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2006/media/image5.png)
 
@@ -175,7 +175,7 @@ In this exercise, you deploy the sample Azure environment that you protect with 
 
     ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2006/media/image6.png)
 
-1. On the Edit template page, delete the existing content in the editor, **paste the ARM template JSON provided in the URL (1)**, and then select **Save (2)**.
+1. On the Edit template page, delete the existing content in the editor, **paste the ARM template JSON provided in the URL**, and then select **Save**.
 
     ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2006/media/image7.png)
 
@@ -184,10 +184,10 @@ In this exercise, you deploy the sample Azure environment that you protect with 
     | Setting | Value |
     |---|---|
     | **Subscription** | Keep the default subscription |
-    | **Resource group** | Select **Create new** and enter Defender-RG |
+    | **Resource group** | Select **Create new** and enter `Defender-RG` |
     | **Region** | Select the region the script suggested where quota is available, for example **Australia East**, **Australia Central**, **East US**, **East US 2**, **South Central US**, **West Central US**, **West US**, **West US 2**, **West US 3** or **Canada East** (30 vCPUs each). The screenshots use **(Asia Pacific) Southeast Asia**. |
     | **Username** | `ascadmin` |
-    | **Password** | Enter a strong password, for example password321!, and save it in Notepad |
+    | **Password** | `Pa55w.rd!123` |
     | **Other fields** | Keep the default values |
 
     ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2006/media/image8.png)
@@ -215,7 +215,7 @@ In this exercise, you enable the Defender CSPM plan and agentless scanning on yo
 
 ### Task 1: Enable the Defender plans on the subscription
 
-1. In the Azure portal search bar, enter Microsoft Defender for Cloud and select **Microsoft Defender for Cloud**.
+1. In the Azure portal search bar, enter `Microsoft Defender for Cloud` and select **Microsoft Defender for Cloud**.
 
     ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2006/media/image12.png)
 
@@ -223,7 +223,7 @@ In this exercise, you enable the Defender CSPM plan and agentless scanning on yo
 
     ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2006/media/image13.png)
 
-1. Expand **Azure** and **Tenant Root Group**, select your subscription (for example, **Azure HOL 1240**).
+1. Expand **Azure** and **Tenant Root Group**, select your subscription.
 
     ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2006/media/image14.png)
 
@@ -316,7 +316,7 @@ In this exercise, you push a deliberately vulnerable image (**vulnerables/web-dv
 
 ### Task 2: Push a vulnerable image to Azure Container Registry
 
-1. In the Azure portal, open the **Defender-RG** resource group and select the container registry named **asclabcr*{uniquestring}***.
+1. In the Azure portal, open the **Defender-RG** resource group and select the container registry named **asclabcr@lab.labinstance.id**.
 
     ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2006/media/image29.png)
 
@@ -410,7 +410,7 @@ After the image is pushed, Defender for Cloud scans it with Microsoft Defender V
 
     ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2006/media/image46.png)
 
-1. Enter **web-dvwa (1)** in the search box, and then select **Update apache2 (2)** from the results.
+1. Enter `web-dvwa` in the search box, and then select **Update apache2** from the results.
 
     ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2006/media/image47.png)
 
@@ -463,12 +463,12 @@ In this exercise, you enable Defender for SQL, deploy a SQL Server VM, remediate
     | Setting | Value |
     |---|---|
     | **Resource group** | Defender-RG |
-    | **Region** | The same region as the resource group |
+    | **Region** | @lab.CloudResourceGroup(ResourceGroup1).Location |
     | **Virtual Machine Name** | Keep myVM |
     | **Existing Virtual Network Name** | asclab-vnet |
     | **Existing Subnet Name** | default |
     | **Admin Username** | `sqladmin` |
-    | **Admin Password** | Enter a strong password and save it in Notepad |
+    | **Admin Password** | `Pa55w.rd!123` |
     | **Other fields** | Keep the default values |
 
     ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2006/media/image55.png)
@@ -513,7 +513,7 @@ SQL vulnerability assessment scans your SQL databases and surfaces misconfigurat
 
     ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2006/media/image63.png)
 
-1. Verify that **Microsoft Defender for SQL server on machines** is **On (1)** and the **Protection Status** is **Protected (2)**. Under **Vulnerabilities on related databases**, select **View server vulnerability summary (3)**.
+1. Verify that **Microsoft Defender for SQL server on machines** is **On** and the **Protection Status** is **Protected**. Under **Vulnerabilities on related databases**, select **View server vulnerability summary**.
 
     ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2006/media/image64.png)
 
@@ -633,9 +633,9 @@ In the Microsoft Defender portal, SQL vulnerability assessment findings follow t
 
 1. Open +++https://security.microsoft.com/+++ and sign in with your lab account.
 
-1. Select **Exposure management** \> **Recommendations (1)**, select the **Cloud** tab **(2)**, and then select **Misconfigurations (3)**.
+1. Select **Exposure management** \> **Recommendations**, select the **Cloud** tab **(2)**, and then select **Misconfigurations**.
 
-1. Select the **Scanner** filter **(4)**, select **SQL Vulnerability Assessment (5)**, and then click on **Apply**.
+1. Select the **Scanner** filter **(4)**, select **SQL Vulnerability Assessment**, and then click on **Apply**.
 
     ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2006/media/image91.png)
 
@@ -761,7 +761,7 @@ In this exercise, you enable threat protection for AI services, deploy a model i
 
     ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2006/media/image115.png)
 
-1. In the Azure portal, expand **All models, agents & tools (1)**, select **Microsoft Foundry (2)**, and then click **+ Create (3)** to create a new Microsoft Foundry resource.
+1. In the Azure portal, expand **All models, agents & tools**, select **Microsoft Foundry**, and then click **+ Create** to create a new Microsoft Foundry resource.
 
     ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2006/media/image116.png)
 
@@ -770,9 +770,9 @@ In this exercise, you enable threat protection for AI services, deploy a model i
     | Setting | Value |
     |---|---|
     | **Resource group** | Defender-RG |
-    | **Name** | foundrysecurity2527337 |
-    | **Region** | The same region as the resource group |
-    | **Default project name** | Keep proj-default |
+    | **Name** | `foundrysecurity2527337` |
+    | **Region** | @lab.CloudResourceGroup(ResourceGroup1).Location |
+    | **Default project name** | `default-@lab.labinstance.id` |
 
     ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2006/media/image117.png)
 
@@ -834,7 +834,7 @@ To deploy models and use the playground, your account needs the **Azure AI Devel
 
 ### Task 4: Deploy a model
 
-1. Return to the **foundrysecurity2527337** resource and click on **Go to Foundry portal**.
+1. Return to the **foundrysecurity@lab.labinstance.id** resource and click on **Go to Foundry portal**.
 
     ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2006/media/image133.png)
 
@@ -842,7 +842,7 @@ To deploy models and use the playground, your account needs the **Azure AI Devel
 
     ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2006/media/image134.png)
 
-1. On the **Models** page, click **Deploy (1)** and select **Deploy a base model (2)** to start deploying a foundation model.
+1. On the **Models** page, click **Deploy** and select **Deploy a base model** to start deploying a foundation model.
 
     ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2006/media/image135.png)
 
@@ -953,7 +953,7 @@ To deploy models and use the playground, your account needs the **Azure AI Devel
 
 ### Task 7: Investigate AI security recommendations and agent discovery
 
-1. Select **Recommendations**, and then enter **foundrysecurity (1)** in the search box, and then select **Diagnostic logs in Microsoft Foundry resources should be enabled (2)** from the results.
+1. Select **Recommendations**, and then enter **foundrysecurity** in the search box, and then select **Diagnostic logs in Microsoft Foundry resources should be enabled** from the results.
 
     ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2006/media/image160.png)
 
@@ -971,7 +971,7 @@ To deploy models and use the playground, your account needs the **Azure AI Devel
 
     ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2006/media/image163.png)
 
-1. In Cloud Security Explorer, expand the resource type **dropdown (1)**, select **AI & ML (2)**, verify that **AI models (3)** is selected, and then click **Done (4)**.
+1. In Cloud Security Explorer, expand the resource type **dropdown**, select **AI & ML**, verify that **AI models** is selected, and then click **Done**.
 
     ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2006/media/image164.png)
 
