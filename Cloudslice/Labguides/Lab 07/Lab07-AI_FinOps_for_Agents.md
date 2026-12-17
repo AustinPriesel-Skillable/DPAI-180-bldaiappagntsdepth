@@ -163,7 +163,7 @@ In this exercise you prepare the lab VM, create the Foundry resource and project
 
     - **Subscription:** @lab.CloudSubscription.Name
     - **Resource group: @lab.CloudResourceGroup(ResourceGroup1).Name
-    - **Name:** a unique name, for example `FinOps<your lab ID>`
+    - **Name:** `FinOps@lab.labinstance.id`
     - **Region: East US**, or the region on the **Resources** tab that offers gpt-5.4
 
     ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2007/media/image12.png)
@@ -489,7 +489,7 @@ Cost that nobody owns can’t be managed. Contoso Air’s FinOps policy says tha
 
     ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2007/media/image67.png)
 
-1. In VS Code, open `labfiles\queries\untagged-resources.kql`, copy the query, and replace `<resource-group>` with **ResourceGroup1**.
+1. In VS Code, open **labfiles\queries\untagged-resources.kql**, copy the query, and replace **resource-group** with **ResourceGroup1**.
 
     ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2007/media/image68.png)
 
@@ -501,7 +501,7 @@ Cost that nobody owns can’t be managed. Contoso Air’s FinOps policy says tha
 
     ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2007/media/image70.png)
 
-1. In VS Code, open `labfiles\FINOPS-SCORECARD.md`. In section **1. Allocation**, type the number of resources between the last two `|` symbols of the rows **Resources in the resource group** and **Untagged resources found**, for example `| Untagged resources found | 10 |`. Replace `<you>` with your lab user name, and press **Ctrl+S** to save.
+1. In VS Code, open **labfiles\FINOPS-SCORECARD.md**. In section **1. Allocation**, type the number of resources between the last two **|** symbols of the rows **Resources in the resource group** and **Untagged resources found**, for example | Untagged resources found | 10 |. Replace <you> with your lab user name, `@lab.CloudPortalCredential(User1).Username` and press **Ctrl+S** to save.
 
     ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2007/media/image71.png)
 
@@ -608,7 +608,7 @@ In this exercise you send 30 realistic traveler questions through SkyAssist, and
     python loadtest.py --url $url --label baseline
     ```
 
-    >[!Note] If `$url` is empty because you opened a new terminal, set it again with the app URL from Notepad, for example `$url = "https://skyassist.<your-environment>.eastus.azurecontainerapps.io"`.
+    >[!Note] If $url is empty because you opened a new terminal, set it again with the app URL from Notepad, for example `$url = "https://skyassist.<your-environment>.eastus.azurecontainerapps.io"`.
 
 1. Watch the output. Each line shows the question, the channel (web or call centre), the agent, the model, the tokens, the time, and whether the answer contained the expected facts (`ok` or `missing facts`).
 
@@ -618,12 +618,12 @@ In this exercise you send 30 realistic traveler questions through SkyAssist, and
 
     | Metric | Meaning |
     |---|---|
-    | `quality_pass_pct` | Share of answers that contain the expected facts from `data\traveler-questions.jsonl` |
-    | `tokens_per_conversation` | Average input and output tokens |
-    | `est_cost_per_resolved_usd` | Estimated model cost divided by the resolved conversations |
-    | Per agent `est cost/conv` | What one conversation costs for each agent |
+    | quality_pass_pct | Share of answers that contain the expected facts from data\traveler-questions.jsonl |
+    | tokens_per_conversation | Average input and output tokens |
+    | est_cost_per_resolved_usd | Estimated model cost divided by the resolved conversations |
+    | Per agent est cost/conv | What one conversation costs for each agent |
 
-    >[!Important] The costs use the **example rates** in `scripts\prices.json`, not real prices. They let you compare runs.
+    >[!Important] The costs use the **example rates** in scripts\prices.json, not real prices. They let you compare runs.
 
 
 ### Task 2: Compare the two agents
@@ -632,18 +632,18 @@ In this exercise you send 30 realistic traveler questions through SkyAssist, and
 
     ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2007/media/image85.png)
 
-1. In VS Code, open `labfiles\scripts\results\baseline.csv` and look at a few rows where the agent is **baggage-policy**. The answers are short lookups from the fee table, such as **35 USD** or **100 USD**.
+1. In VS Code, open labfiles\scripts\results\baseline.csv and look at a few rows where the agent is **baggage-policy**. The answers are short lookups from the fee table, such as **35 USD** or **100 USD**.
 
     ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2007/media/image86.png)
 
-1. Record the results in section **2. Baseline unit economics** of `FINOPS-SCORECARD.md`: conversations served, quality pass %, tokens per conversation, output tokens per conversation, estimated cost per resolved conversation, and the estimated cost per conversation of each agent. Save the file.
+1. Record the results in section **2. Baseline unit economics** of FINOPS-SCORECARD.md: conversations served, quality pass %, tokens per conversation, output tokens per conversation, estimated cost per resolved conversation, and the estimated cost per conversation of each agent. Save the file.
 
-    - The same numbers are saved in `scripts\results\baseline.summary.json`.
+    - The same numbers are saved in scripts\results\baseline.summary.json.
 
 
 ### Task 3: Find the hidden cost in the logs
 
-The app runs with `LOG_LEVEL=DEBUG`, so it writes every prompt and every answer to the console. Container Apps sends the console output to **Log Analytics**, which bills per GB ingested.
+The app runs with LOG_LEVEL=DEBUG, so it writes every prompt and every answer to the console. Container Apps sends the console output to **Log Analytics**, which bills per GB ingested.
 
 1. In the Azure portal, open **ResourceGroup1** and select the **skyassist** container app.
 
@@ -657,11 +657,11 @@ The app runs with `LOG_LEVEL=DEBUG`, so it writes every prompt and every answer 
 
     ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2007/media/image89.png)
 
-1. In VS Code, open `labfiles\queries\log-analytics.kql`. Copy **query 2** (console logs per log level), paste it into the query editor, and select **Run**.
+1. In VS Code, open labfiles\queries\log-analytics.kql. Copy **query 2** (console logs per log level), paste it into the query editor, and select **Run**.
 
     ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2007/media/image90.png)
 
-    >[!Note] The environment that `az containerapp up` creates writes to the classic table **ContainerAppConsoleLogs_CL**. If the query returns no results, change `ContainerAppConsoleLogs` to `ContainerAppConsoleLogs_CL`, `ContainerAppName` to `ContainerAppName_s`, and `Log` to `Log_s`, and change `ago(2h)` to `ago(6h)`:
+    >[!Note] The environment that az containerapp up creates writes to the classic table **ContainerAppConsoleLogs_CL**. If the query returns no results, change ContainerAppConsoleLogs to `ContainerAppConsoleLogs_CL`, ContainerAppName to `ContainerAppName_s`, and Log to `Log_s`, and change ago(2h) to `ago(6h)`:
 
     ```kusto
     ContainerAppConsoleLogs_CL
@@ -737,7 +737,7 @@ Contoso Air expects up to **20,000 conversations a day** during the holiday peak
     ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2007/media/image98.png)
 
 
-1. Make sure that the terminal is in the `scripts` folder, and run the estimate with the pilot’s settings: 2 replicas of 1 vCPU and 2 GiB.
+1. Make sure that the terminal is in the scripts folder, and run the estimate with the pilot’s settings: 2 replicas of 1 vCPU and 2 GiB.
 
     ```powershell
     python estimate_peak.py --run baseline --conversations-per-day 20000 `
@@ -755,7 +755,7 @@ Contoso Air expects up to **20,000 conversations a day** during the holiday peak
 
     ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2007/media/image99.png)
 
-1. Record the five amounts in section **3. Holiday peak estimate** of `FINOPS-SCORECARD.md`, and save the file.
+1. Record the five amounts in section **3. Holiday peak estimate** of FINOPS-SCORECARD.md, and save the file.
 
     ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2007/media/image100.png)
 
@@ -876,7 +876,8 @@ A cost control’s **Send alert** action sends events to an **Azure Event Grid t
     - **Budget type: Spending**
     - **Amount (USD):** `1.00`
     - **Resets: Daily**
-    - **Start date:** today; **End date:** the day after tomorrow
+    - **Start date:** today
+    - **End date:** the day after tomorrow
 
     ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2007/media/image111.png)
 
@@ -885,7 +886,7 @@ A cost control’s **Send alert** action sends events to an **Azure Event Grid t
 
 1. **Threshold actions:**
 
-    - Select **Add threshold** \> **Send alert** at **80%**, and select your `skyassist-cost-alerts-…` topic under **Azure Event Grid topic**.
+    - Select **Add threshold** \> **Send alert** at **80%**, and select your skyassist-cost-alerts-… topic under **Azure Event Grid topic**.
     - Select **Add threshold** \> **Block usage** at **100%**.
 
     ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2007/media/image113.png)
@@ -1021,11 +1022,11 @@ The flight advisor stays on gpt-5.4, because it reasons over fares, schedules an
 
     ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2007/media/image129.png)
 
-1. Check the most important line first: **Quality pass %**. If quality dropped, open `scripts\results\optimized.csv` and find the answers that are missing facts. Check whether it’s a baggage answer (model change) or a long flight answer that the 350-token cap cut short.
+1. Check the most important line first: **Quality pass %**. If quality dropped, open scripts\results\optimized.csv and find the answers that are missing facts. Check whether it’s a baggage answer (model change) or a long flight answer that the 350-token cap cut short.
 
-1. Record the results in section 5 of `FINOPS-SCORECARD.md`, and save the file.
+1. Record the results in section 5 of FINOPS-SCORECARD.md, and save the file.
 
-    >[!Important] If quality dropped, change one lever at a time. For example, raise `MAX_OUTPUT_TOKENS` to 500 and run the test again with a new label. Never keep a saving that breaks answers.
+    >[!Important] If quality dropped, change one lever at a time. For example, raise MAX_OUTPUT_TOKENS to 500 and run the test again with a new label. Never keep a saving that breaks answers.
 
     >[!Note] If some lines show **BLOCKED (fallback)** already, earlier traffic today has counted toward the 1 USD daily budget. That’s expected, and Exercise 8 explains it.
 
@@ -1048,7 +1049,7 @@ The flight advisor stays on gpt-5.4, because it reasons over fares, schedules an
       --replicas 1.5 --vcpu 0.5 --memory-gib 1.0 --log-mb-per-1000 3
     ```
 
-    - `--replicas 1.5` assumes one always-on replica, plus extra replicas during busy hours.
+    - --replicas 1.5 assumes one always-on replica, plus extra replicas during busy hours.
 
     ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2007/media/image131.png)
 
@@ -1078,7 +1079,7 @@ In this exercise you push traffic past the daily budget, check that customers st
 >
 > - Messages appear in the **budget-alerts** queue only after an agent passes **80%** of its budget.
 
-Use the waiting time to complete section 4 of `FINOPS-SCORECARD.md`.
+Use the waiting time to complete section 4 of FINOPS-SCORECARD.md.
 
 ### Task 1: Push traffic past the budget
 
@@ -1098,14 +1099,14 @@ Use the waiting time to complete section 4 of `FINOPS-SCORECARD.md`.
 
     ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2007/media/image134.png)
 
-1. In the summary, check `budget_blocked` and `errors`. **Errors should be 0**: blocked conversations get the fallback answer, not an error page.
+1. In the summary, check budget_blocked and errors. **Errors should be 0**: blocked conversations get the fallback answer, not an error page.
 
 1. Look at the **Per agent** lines. Because the budget is **per agent**, the flight advisor, with the higher cost per conversation, usually reaches its budget first, while baggage-policy keeps answering.
 
 
 ### Task 2: See the block from three places
 
-1. **The app:** In Edge, open your app URL followed by `/docs`, expand **POST /chat**, select **Try it out**, and send a flight question. When the flight advisor is blocked, the response has `"budget_blocked": true` and the fallback answer that points to the self-service site.
+1. **The app:** In Edge, open your app URL followed by /docs, expand **POST /chat**, select **Try it out**, and send a flight question. When the flight advisor is blocked, the response has "budget_blocked": true and the fallback answer that points to the self-service site.
 
     ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2007/media/image135.png)
 
@@ -1117,7 +1118,7 @@ Use the waiting time to complete section 4 of `FINOPS-SCORECARD.md`.
 
 1. **Foundry:** On the **Cost Control** tab, the state changes to **Limit reached**, and **Closest to limit (estimated)** shows the blocked agent. Refresh the page after 5 to 10 minutes if it hasn’t changed yet.
 
-1. **Log Analytics:** In the **Logs** page of the **skyassist** container app, run **query 4** from `queries\log-analytics.kql`, with the classic table names. It lists the `BUDGET_BLOCKED` events that the app logged.
+1. **Log Analytics:** In the **Logs** page of the **skyassist** container app, run **query 4** from queries\log-analytics.kql, with the classic table names. It lists the BUDGET_BLOCKED events that the app logged.
 
     ```kusto
     ContainerAppConsoleLogs_CL
@@ -1137,7 +1138,7 @@ Use the waiting time to complete section 4 of `FINOPS-SCORECARD.md`.
 
     ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2007/media/image141.png)
 
-1. Select **Refresh**, and then select a message to view it. It’s a CloudEvent from Foundry with the budget `limit`, the `threshold`, and the agent name.
+1. Select **Refresh**, and then select a message to view it. It’s a CloudEvent from Foundry with the budget limit, the threshold, and the agent name.
 
 1. Notice that there are **many messages**. While usage is at or above a threshold, Foundry sends an event for every request that counts toward the cost control. Automation that emails people should keep only the first event for each threshold, agent and period.
 
@@ -1161,7 +1162,7 @@ Use the waiting time to complete section 4 of `FINOPS-SCORECARD.md`.
 
 ### Task 5: Present the scorecard
 
-1. Complete section 4 (guardrails) and section 6 (recommendation) of `FINOPS-SCORECARD.md`.
+1. Complete section 4 (guardrails) and section 6 (recommendation) of FINOPS-SCORECARD.md.
 
 1. Present it to your table or instructor in three sentences:
 
@@ -1195,7 +1196,7 @@ Use the waiting time to complete section 4 of `FINOPS-SCORECARD.md`.
 |---|---|
 | The terminal shows PowerShell 5.1 | Open a **PowerShell 7 (pwsh)** terminal in VS Code. |
 | `az version --query` fails with **invalid jmespath_type** | Use `(az version \| ConvertFrom-Json).'azure-cli'`. |
-| `az` fails with **Permission denied** under `.azure\cliextensions` | An extension from an earlier lab is locked. Set `AZURE_EXTENSION_DIR` to a new folder and add the containerapp extension again (Exercise 1, Task 1, step 4). |
+| `az` fails with **Permission denied** under .azure\cliextensions | An extension from an earlier lab is locked. Set `AZURE_EXTENSION_DIR` to a new folder and add the containerapp extension again (Exercise 1, Task 1, step 4). |
 | Foundry shows **You don’t have permission to create agents in this project** | Assign yourself the **Foundry User** role on the Foundry resource (Exercise 1, Task 2, step 10), wait 5 minutes and refresh the portal. |
 | The app URL shows `{"detail":"Not Found"}` | That’s expected. Add `/docs` to the URL. |
 | `/chat` returns **500**, and the log shows **403** with **agents/write** | The app’s managed identity has no role on Foundry. Assign **Foundry User** (Exercise 2, Task 3, step 2), wait 5 minutes and restart the revision. |
