@@ -39,11 +39,11 @@ In this exercise, you will establish the foundational setup required to begin wo
 
 In this task, you will create your first AI agent within the Foundry environment. The agent will act as a travel assistant designed to help users plan trips and provide relevant recommendations. You will define the agent’s identity, deploy it, and test its functionality using the playground interface.
 
-1. In the Azure portal, type **Foundry (1)** in the top search bar, then select **Microsoft Foundry (2)** under **Services**.
+1. In the Azure portal, type `Foundry` in the top search bar, then select **Microsoft Foundry** under **Services**.
 
     ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2005/media/image1.png)
 
-1. On the **Microsoft Foundry** page, make sure **Microsoft Foundry** is selected under **All models, agents & tools** in the left menu **(1)**, then select the **Contoso-Travel-2527337-resource** resource **(2)**.
+1. On the **Microsoft Foundry** page, make sure **Microsoft Foundry** is selected under **All models, agents & tools** in the left menu **(1)**, then select the **Contoso-Travel-@lab.labinstance.id-resource** resource.
 
     ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2005/media/image2.png)
 
@@ -53,11 +53,11 @@ In this task, you will create your first AI agent within the Foundry environment
 
 1. Select **Build** from the top navigation pane.
 
-1. Click on **Agents (1)** from the left navigation pane, then select **New agent (2)** \> **Build an agent (3)** to begin creating a new AI agent in Microsoft Foundry.
+1. Click on **Agents** from the left navigation pane, then select **New agent** \> **Build an agent** to begin creating a new AI agent in Microsoft Foundry.
 
     ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2005/media/image4.png)
 
-1. Enter the Agent name as **contoso-travel-portal (1)** and click on **Create agent and open playground (2)** to create the Agent.
+1. Enter the Agent name as **contoso-travel-portal** and click on **Create agent and open playground** to create the Agent.
 
     ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2005/media/image5.png)
 
@@ -70,27 +70,27 @@ This task focuses on enabling observability for your AI solution. By creating an
 
 1. Navigate to the Azure Portal.
 
-1. In the search bar, type **Resource group (1)** and select **Resource groups (2)** from the results.
+1. In the search bar, type `Resource group` and select **Resource groups** from the results.
 
     ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2005/media/image6.png)
 
-1. Select **AgenticAI** from the list of resource groups.
+1. Select **ResourceGroup1** from the list of resource groups.
 
     ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2005/media/image7.png)
 
-1. Select **contoso-travel-2527337-resource-appinsights** from the list of resources.
+1. Select **contoso-travel-@lab.labinstance.id-resource-appinsights** from the list of resources.
 
     ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2005/media/image8.png)
 
-1. Select **Access control (IAM) (1)** from the left navigation pane, then click on **Add (2)** and choose **Add role assignment (3)**.
+1. Select **Access control (IAM)** from the left navigation pane, then click on **Add** and choose **Add role assignment**.
 
     ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2005/media/image9.png)
 
-1. In the search bar, type **Monitoring Reader (1)**, select **Monitoring Reader (2)** from the results, and click on **Next (3)**.
+1. In the search bar, type `Monitoring Reader`, select **Monitoring Reader** from the results, and click on **Next**.
 
     ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2005/media/image10.png)
 
-1. Select **Managed identity (1)**, click on **Select members (2)**, choose **Foundry project (3)**, click on the **project (4)**, click on **Select (5)**, and then click on **Review + assign (6)**.
+1. Select **Managed identity**, click on **Select members**, choose **Foundry project**, click on the **project**, click on **Select**, and then click on **Review + assign**.
 
     ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2005/media/image11.png)
 
@@ -109,7 +109,7 @@ In this task, you will refine and test your agent’s behavior using prompt engi
 
 1. Navigate back to the Microsoft Foundry tab and select the **contoso-travel-portal** agent from the list.
 
-1. On the Playground tab, update the **Instructions (1)** section with your agent prompt, and click on **Save (2)**
+1. On the Playground tab, update the **Instructions** section with your agent prompt, and click on **Save**
 
     ```text
     You are the Contoso Travel Concierge, a friendly and knowledgeable travel assistant.
@@ -132,7 +132,7 @@ In this task, you will refine and test your agent’s behavior using prompt engi
 
     ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2005/media/image14.png)
 
-1. On the **Playground** tab of the **contoso-travel-portal** agent, select the **Model** drop-down **(1)**, and under **Deployments**, select **gpt-5.2 (2)**.
+1. On the **Playground** tab of the **contoso-travel-portal** agent, select the **Model** drop-down **(1)**, and under **Deployments**, select **gpt-5.2**.
 
     ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2005/media/image15.png)
 
@@ -170,12 +170,12 @@ In this task, you will refine and test your agent’s behavior using prompt engi
 
 1. Enter the following details:
 
-    - **Display name (1)**: `Contoso Travel Assistant`
-    - **Description (2)**
+    - **Display name**: `Contoso Travel Assistant`
+    - **Description**
 
     `Welcome to Contoso Travel. We can help you plan your next itinerary with flight bookings, car rentals and hotel reservations. Just tell us your destination and the number of travelers in your group - and we'll do the rest.`
 
-    - **Starter prompts (3)**
+    - **Starter prompts**
 
     `I want to plan a multi-day travel itinerary.`
 
@@ -183,14 +183,14 @@ In this task, you will refine and test your agent’s behavior using prompt engi
 
     `I want to book a flight and hotel for my travels.`
 
-    - Click on **Reset (4)**
+    - Click on **Reset**
 
     ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2005/media/image22.png)
 
 
 1. Close the Configuration pane.
 
-1. Select **new chat (1)** from the top pane of the chat panel, enter the below **prompt (2)** and click **Send.**
+1. Select **new chat** from the top pane of the chat panel, enter the below **prompt** and click **Send.**
 
     `I want to plan a multi-day travel itinerary.`
 
@@ -210,7 +210,7 @@ In this task, you will refine and test your agent’s behavior using prompt engi
 
     ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2005/media/image26.png)
 
-1. Click on the **Traces (1)** tab and select **Trace view (2)** - you should see rows for each **conversation run (3)**.
+1. Click on the **Traces** tab and select **Trace view** - you should see rows for each **conversation run**.
 
     ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2005/media/image27.png)
 
@@ -220,7 +220,7 @@ In this task, you will refine and test your agent’s behavior using prompt engi
 
     ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2005/media/image29.png)
 
-1. Click on **Publish (1)**, then select **Preview web app (2)** to open the agent in a new web browser tab.
+1. Click on **Publish**, then select **Preview web app** to open the agent in a new web browser tab.
 
     ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2005/media/image30.png)
 
@@ -249,7 +249,7 @@ By now you should have a sense of the tracing and evaluation capabilities in the
 
     ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2005/media/image34.png)
 
-1. Select the **Evaluators catalog** tab from the top to see the full list of supported evaluators. Filter to see evaluators for a **particular category (1)** and select **agents (2)**.
+1. Select the **Evaluators catalog** tab from the top to see the full list of supported evaluators. Filter to see evaluators for a **particular category** and select **agents**.
 
     ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2005/media/image35.png)
 
@@ -261,10 +261,10 @@ By now you should have a sense of the tracing and evaluation capabilities in the
 
 1. Provide the following details:
 
-    - Enter **Evaluator name** as customevaluator (1)
-    - Select **Model** as **gpt-5.2 (2)**
-    - Choose **Target agent (Optional)** as **contoso-travel-portal (3)**
-    - Click on **Generate rubric (4)**
+    - Enter **Evaluator name** as customevaluator
+    - Select **Model** as **gpt-5.2**
+    - Choose **Target agent (Optional)** as **contoso-travel-portal**
+    - Click on **Generate rubric**
 
     ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2005/media/image38.png)
 
@@ -280,11 +280,11 @@ By now you should have a sense of the tracing and evaluation capabilities in the
 
 In this task, you will perform a red teaming exercise to assess the robustness and safety of your AI agent. By simulating adversarial scenarios, you can identify vulnerabilities and ensure that the agent behaves responsibly under different conditions.
 
-1. Navigate to the **Evaluations (1)** section, select the **Red team** tab, then click **Create (2)** to start a new red teaming run.
+1. Navigate to the **Evaluations** section, select the **Red team** tab, then click **Create** to start a new red teaming run.
 
     ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2005/media/image40.png)
 
-1. Select **Model (1)** for Target and pick the default model used in your agent - **gpt-5.2 (2)** and click on **Next (3)**.
+1. Select **Model** for Target and pick the default model used in your agent - **gpt-5.2** and click on **Next**.
 
     ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2005/media/image41.png)
 
@@ -317,11 +317,11 @@ This task involves setting up a cloud-based development environment using GitHub
 
     ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2005/media/image44.png)
 
-1. Replace the name with **Foundry-Control-2527337 (1)** and click on **Create Fork (2)**.
+1. Replace the name with `Foundry-Control-@lab.labinstance.id` and click on **Create Fork**.
 
     ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2005/media/image45.png)
 
-1. Click on **Code (1) -\> Codespaces (2) -\> Create codespace on main (3)**
+1. Click on **Code -\> Codespaces -\> Create codespace on main**
 
     ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2005/media/image46.png)
 
@@ -331,7 +331,7 @@ This task involves setting up a cloud-based development environment using GitHub
 
     ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2005/media/image47.png)
 
-1. Select the **Code (1)** dropdown and navigate to the **Codespaces (2)** tab, select the **ellipsis menu (3)** and choose **Open in Browser (4)**
+1. Select the **Code** dropdown and navigate to the **Codespaces** tab, select the **ellipsis menu** and choose **Open in Browser**
 
     ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2005/media/image48.png)
 
@@ -365,7 +365,7 @@ This task involves setting up a cloud-based development environment using GitHub
 
     ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2005/media/image55.png)
 
-1. Enter the resource group as `AgenticAI`.
+1. Enter the resource group as `ResourceGroup1`.
 
     ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2005/media/image56.png)
 
@@ -378,7 +378,7 @@ This task involves setting up a cloud-based development environment using GitHub
 
 In this task, you will configure and validate your development environment. This includes selecting the appropriate Python environment, installing dependencies, and verifying connectivity to Azure services and the Foundry project.
 
-1. Navigate to the **labs/notebooks** folder and select the **.env (1)** file, update the **AZURE_AI_MODEL_DEPLOYMENT_NAME** to **gpt-5.2 (2)** and press **Ctrl+S** to save the file.
+1. Navigate to the **labs/notebooks** folder and select the **.env** file, update the **AZURE_AI_MODEL_DEPLOYMENT_NAME** to **gpt-5.2** and press **Ctrl+S** to save the file.
 
     ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2005/media/image58.png)
 
