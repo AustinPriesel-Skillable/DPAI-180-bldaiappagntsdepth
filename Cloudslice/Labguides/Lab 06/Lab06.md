@@ -74,7 +74,7 @@ In this exercise, you deploy the sample Azure environment that you protect with 
 
 ### Check App Service plan availability
 
-    Before you deploy, check which Azure regions have quota for the Basic App Service plans (B1, B2 and B3). The script below checks 12 regions at the same time and takes about a minute. It doesn't create any resources; it runs the same validation that azd up performs before a deployment.
+Before you deploy, check which Azure regions have quota for the Basic App Service plans (B1, B2 and B3). The script below checks 12 regions at the same time and takes about a minute. It doesn't create any resources; it runs the same validation that azd up performs before a deployment.
 
 1. In the **Azure portal**, select the **Cloud Shell icon (\>_)** in the top bar, next to the search box. Choose **Bash**. The first time, it asks about storage. Pick **No storage account required**, select your **subscription**, and click **Apply**.
 
