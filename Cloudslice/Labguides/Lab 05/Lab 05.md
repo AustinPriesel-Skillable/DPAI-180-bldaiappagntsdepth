@@ -43,7 +43,7 @@ In this task, you will create your first AI agent within the Foundry environment
 
     ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2005/media/image1.png)
 
-1. On the **Microsoft Foundry** page, make sure **Microsoft Foundry** is selected under **All models, agents & tools** in the left menu **(1)**, then select the **Contoso-Travel-@lab.labinstance.id-resource** resource.
+1. On the **Microsoft Foundry** page, make sure **Microsoft Foundry** is selected under **All models, agents & tools** in the left menu, then select the **Contoso-Travel-@lab.labinstance.id-resource** resource.
 
     ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2005/media/image2.png)
 
@@ -57,7 +57,7 @@ In this task, you will create your first AI agent within the Foundry environment
 
     ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2005/media/image4.png)
 
-1. Enter the Agent name as **contoso-travel-portal** and click on **Create agent and open playground** to create the Agent.
+1. Enter the Agent name as `contoso-travel-portal` and click on **Create agent and open playground** to create the Agent.
 
     ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2005/media/image5.png)
 
@@ -132,7 +132,7 @@ In this task, you will refine and test your agent’s behavior using prompt engi
 
     ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2005/media/image14.png)
 
-1. On the **Playground** tab of the **contoso-travel-portal** agent, select the **Model** drop-down **(1)**, and under **Deployments**, select **gpt-5.2**.
+1. On the **Playground** tab of the **contoso-travel-portal** agent, select the **Model** drop-down ****, and under **Deployments**, select **gpt-5.2**.
 
     ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2005/media/image15.png)
 
