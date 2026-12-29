@@ -254,10 +254,10 @@ To keep focus on AKS-specific features, this workshop requires several Azure res
 
 1. Configure your Git identity by running the following commands, replacing the placeholder values with your GitHub username and email address:
 
-    ```bash
-    git config user.name  "<your GitHub user>"
-    git config user.email "<your email>"
-    ```
+    `git config user.name  "<your GitHub user>"`
+
+   
+    `git config user.email "<your email>"`
 
     ![](https://raw.githubusercontent.com/technofocus-pte/bldaiappagntsdepth/refs/heads/main/Cloudslice/Labguides/Lab%2001-Updated%20guide/media/image32.png)
 
